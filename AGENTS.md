@@ -238,8 +238,19 @@
 
 **测量资产**（真页 A/B 的跑法、三条硬要求、已知无效方向）见同一份文档的末尾「本机测量资产」一节：
 **噪声底线先收敛**（轮询到两张连续截图完全一致）、**A/B 双向注入并核对 `getComputedStyle`**、
-**控制项必须 DIFFERS**。⚠️ 那条「探针目录已随缓存清理丢失」的清单**也已经过期**——`.debug/` 里的
-历史取证脚本在 2026-11-16 被批量删空（详见 `.workbuddy/memory/`），引用前先 `ls` 确认。
+**控制项必须 DIFFERS**。
+
+> ⚠️ **`.debug/` 的历史引用大多已经失效，别当成「现在还在」。** 2026-11-16 上午有一次未留记录的
+> 批量清空（`.workbuddy/memory/2026-11-16.md` 里没有对应条目，但 26 个目录的 `LastWriteTime` 全都
+> 落在 10:28–10:31 这 3 分钟内、文件删尽而只留目录骨架），把 `.debug/issue-24/`、`issue-19/`、
+> `issue-39/`、`dsh-store/`、`desktop-audit/`、`frame-audit/`、`icon-preview/` 等一大批取证脚本与
+> 截图删掉了；`docs/` 下约 **60 处** `.debug/...` 引用因此指向不存在的文件。**引用任何 `.debug/` 路径
+> 前先 `ls` 确认**；写新文档时优先引用仍然存在的这几份（它们是文档点名的复现台，别删）：
+> `upstream-021/`（42 MB，0.2.1 适配审计的全部脚本）、`ui-adapt/`（27 MB，issue #27 复现台）、
+> `issue-41/real/`（真机像素证据）、`real-verify/`（CDP 探针 + compact-suite shim 重打脚本）。
+> **2026-11-23 已清理**：`issue-40-band-ab/shots`、`issue-41/shots`（一次性过程图，结论已入文档）、
+> `issue-41/vers` 与各 `*.tgz`（npm 可重下的包缓存）、以及 385 个 0 文件目录骨架（Chrome profile 残壳）。
+> `.debug/` 体积 87 MB → 71 MB。
 
 ## 下次发版 SOP
 
