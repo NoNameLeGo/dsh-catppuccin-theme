@@ -265,6 +265,12 @@ The **Glass** section lives on the **Settings → Catppuccin** page:
 - **Backdrop brightness**: dark mode darkens 0–50, light mode brightens 50–100 (50 = as-is),
   mixed straight into the ground; at the extremes the ambience fades out and the ground
   collapses back to pure white / pure black.
+- **Card gap** (4–24 px, **Mica only**): the whitespace between the floating cards and the
+  window edge, with **Compact / Standard / Loose** presets (8 / 12 / 20 px, Standard by
+  default). Only the outer margin moves — the reading column keeps its width, because the gap
+  is taken out of the sidebar column, so **the sidebar card itself gets narrower**; while the
+  sidebar is collapsed the narrow rail may stick out at most 16 px (more would cover the
+  transcript). Compatibility mode ignores this knob and the row is hidden there.
 - **Ground glows**: adds two screen-pinned soft glows on top of the ground (the `0.6.3` look),
   **off by default** — they do not follow the panes, so each pane transmits a different slice
   of them and the top-left corner brightens visibly when on. Once on, a **glow strength** knob
@@ -273,6 +279,13 @@ The **Glass** section lives on the **Settings → Catppuccin** page:
   knob (100–250%, `100%` = the shipped radii; it only enlarges, so the light stops
   piling up in one corner) scale the two glows only — the wash is never touched, and at either end of the
   brightness knob the ambience collapses and the glows fade out with it.
+- **Inner panel solidity** (30–180%): some plugins render their panel **inside the composer
+  card** and borrow the host menu tokens for the material. This knob controls how much those
+  panels hide what is behind them: `100%` is the host menu own opacity (the default, i.e.
+  unchanged), dragging left is more transparent (you can read the transcript behind it, but
+  the panel looks busy) and dragging right is more solid (the panel becomes a clean plate).
+  It is **not a blur-strength knob** — the blur only has on and off, and shrinking its radius
+  does nothing (40 px and 14 px measured as the same grey wash).
 - **In-place previews**: a **ground sample strip** in the glass section (drag brightness or
   toggle the glows and it changes on the spot — it is painted by the page ground's own rule);
   a **code sample** under the highlight picker (reads `--shiki-token-*`, so switching to

@@ -212,206 +212,34 @@
 - npm 包名、插件 ID、本地路径 `link:D:\Vibe-Coding\dsh-catppuccin`（README 里的本地开发命令）一律保持原样。
 - `git remote` 的 `origin` 指向 `https://github.com/NoNameLeGo/dsh-catppuccin-theme.git`。
 
-## 上游形态与维护核心（2026-09-22 定）
+## 参考资料：已迁到 `docs/upstream-contracts.md`
 
-**维护核心 = 官方的 web + desktop。** 官方上游是 monorepo
-[`deepseek-ai/deepseek-harness`](https://github.com/deepseek-ai/deepseek-harness)：
+> 下面几节是**动手前查一次**的参考资料，不属于每轮都要读的规则，2026-11-23 为腾出注入预算迁出。
+> `AGENTS.md` 曾到 115.6 KB（上限 65,536 字节），被截断的恰好是「下次发版 SOP 步骤 1–4」
+> 「故障排查」「其它项目约定」「与报告人协作」——那些是每次干活都要用的，所以让位的是这几节。
 
-| 上游位置 | 是什么 | 与本插件的关系 |
-|---|---|---|
-| `apps/web` | Web GUI（`dsh web` / `web` profile） | **核心**：`--dsw-*` token 体系与玻璃层的适配对象 |
-| `apps/desktop` + `apps/desktop-host` | 官方 Electron 桌面壳（`private: true`；**已作为客户端发行**，2026-10-02 本机装机版 = `@deepseek-ai/dsh-desktop@0.2.0-rc.2`，**2026-10-17 起已升到 `0.2.1-rc.2`**，仍在开发迭代），启动 `$DSH_HOME/profiles/desktop` | **核心**：装/升走**应用内插件界面**（见下「两个壳两条路」），**不是** `--profile desktop` 那条命令 |
-| `apps/cli` → npm `@deepseek-ai/dsh` | CLI：profile 启动 / `dsh plugin` 转发 pnpm | 安装与更新检查的宿主；⚠️ **对 `desktop` 这个 profile 名会硬拒**（见下） |
-| （社区）`anywhere-labs/dsh-desktop`（原名 `deepseek-harness-desktop`） | 第三方桌面壳，**同一个 `profiles/desktop` 路径**；yarn workspace 含 `dsh-plugin-desktop` / `dsh-desktop-next` / `dsh-community-market`（内置插件市场）等 | 兼容保留，非核心；装/升**走应用内 DSH 终端的命令**（见下） |
-
-**两个桌面壳都不是「另一个 DSH」**（2026-09-24 核对，别按印象写）：
-
-|  | 官方壳（`apps/desktop-host`） | 社区壳（`anywhere-labs/dsh-desktop`） |
-|---|---|---|
-| 自带的 DSH 版本 | 与官方 monorepo 同步（`app.asar` 内 `dsh/package.json` = `@deepseek-ai/dsh-desktop-runtime`，2026-09-30 实测 **0.2.0-rc.2**；这个 app 自 0.1.7-alpha.1 起存在，**未发 npm**） | 无自带版本，启动**用户自己装的** `@deepseek-ai/dsh` |
-| Web 端口 | 固定 `--port 19387`（`src/index.ts` 写死） | 默认 `43120`（`DESKTOP_DEFAULT_WEB_PORT`），仅绑定冲突时顺序 +1（≤32 次）；2026-08-21 起「prefer a stable loopback port」 |
-| 识别信号 | ⚠️ **profile 进程里没有专用信号**（2026-09-24 证伪，见下）：`DSH_DESKTOP_NODE_EXECUTABLE` 只注入给包安装子进程；可用替代信号 `process.versions.electron` | `desktopProfiles` 服务；**`dsh-desktop-next` 重写版同时也会设 `DSH_DESKTOP_NODE_EXECUTABLE`** |
-
-⇒ 结论：**settings seam 的适配与「哪个壳」无关**，只取决于该壳启动的那份 DSH 提供哪个服务（官方壳自带 0.2.x 运行时 → `configForms`；
-社区壳跟随用户所装版本）。两路识别信号则同时覆盖两个壳，且官方壳那条路在 `dsh-desktop-next` 上也成立。
-
-### 官方桌面壳的插件相关契约（2026-09-30 在 0.2.0-rc.2 上复核，全文见 `docs/desktop-0.2.0-adaptation-audit.md`）
-
-> **2026-10-17 在 0.2.1-rc.2 上复核（`docs/desktop-0.2.1-adaptation-audit.md`）**：下表逐条仍成立
-> （窗口材质、标题栏取色 token、`dsh-app://` origin、`ELECTRON_RUN_AS_NODE` 识别、外链转发都未变）。
-> 0.2.1 新增的只有两条**契约级**变化，改设置/发布前必看：
-> ① **settings 快照不再带 `mode`**（上游删掉了「按页面本地性选存储」的分支，`memory` 模式不存在了）
-> —— 判可用性只能写成「`status === 'ready'` 且**没有**显式 `memory`」，写回 `mode === 'host'` 会让
-> 持久化在 0.2.1 上**静默关闭**；② **插件兼容判定正在从 `peerDependencies` 迁到 `engines.dsh`**
-> （有 `engines.dsh` 就只认它、忽略 peer；缺失才回落 peer），我们目前靠回落「永远兼容」。
-
-本机官方壳自带 `@deepseek-ai/dsh-desktop-runtime`（写这份表时是 `0.2.0-rc.2`，**2026-10-17 已升到
-`0.2.1-rc.2`**；下表是 0.2.0.rc.2 时的快照，2.1 上逐条复核仍成立），它与插件耦合的面就这几条，
-改动玻璃/设置/持久化前先对一遍：
-
-| 契约 | 位置（0.2.0-rc.2） | 插件侧 |
-|---|---|---|
-| 页面 origin 是自定义协议 `dsh-app://app/`，Web host 仍在 `http://127.0.0.1:19387`（**写死**） | `lib/main.js` 的 `SCHEME`；`dsh-desktop-host/lib/index.js` 的 `runProfile({ args: ['--no-open','--port','19387'] })` | 不依赖 origin 做持久化（走 host 侧文档） |
-| Host 由 **Electron 以 node 模式**起（`ELECTRON_RUN_AS_NODE=1`，`DSH_DESKTOP_NODE_EXECUTABLE` 仍只给包安装子进程） | `lib/main.js` `DesktopHostProcess.start()` → `desktopNodeEnvironment(this.node, void 0, …)` | `isElectronRuntime()`（`process.versions.electron`）仍是唯一 profile 进程信号 |
-| Windows：preload 给 `<html>` 挂 `data-windows-titlebar` + `--dsh-windows-titlebar-height: 40px`，`ui-layout` 据此在所有列上方预留标题栏 | `apps/desktop/src/preload-windows.ts` / `windows-layout.ts` | 顶部渐隐在该标记下 `display:none`（`glass.module.css`）——那条里没有滚动内容，模糊是恒等读取 |
-| Windows 标题栏取色：preload 插探针读 `--dsw-specific-sidebar-fill`（填充）与 `--dsw-alias-label-primary`（符号），经 1×1 canvas 折算成 `rgba()` 交 `setTitleBarOverlay` | 同上 | 两个 token 必须解析成不透明色（`tests/palettes.spec.ts` 的护栏用例）；2026-09-30 真机实测发到主进程的是 `rgba(24,24,37,1)` / `rgba(205,214,244,1)`，窗口 `y≥32` 像素正好 `#181825` |
-| Windows 标题栏菜单（应用/编辑）用 shadow DOM 挂在 `[data-shell-overlay]` 之后，消费 4 个 `--dsw-alias-*` token + `--dsw-font-family` | `apps/desktop/src/preload-menu.ts` | 全在映射表内；插件不碰 `[data-shell-overlay]` |
-| `html[data-ds-theme-source]` → 主进程 `nativeTheme.themeSource`（原生 chrome / Platform 登录页 / macOS vibrancy 跟随） | `apps/desktop/src/preload-theme.ts` | 插件用 `theme.setTheme()` 强制亮暗，实测桌面下 `themeSource=dark` 与风味一致 |
-| macOS：`html[data-platform='darwin'] body` 把 `--dsw-specific-menu` 覆写成 94% 不透明；主窗口 `vibrancy: sidebar` | `design-platform.css` 的 darwin 块；`lib/main.js` `createWindow()` | ⚠️ **未适配**：我们无条件覆写该 token，macOS 上的近不透明变体丢失；本机无法验证 |
-| **外链一律交系统浏览器**：主窗口 `setWindowOpenHandler` 对 `http(s)` 协议调 `shell.openExternal`（壳内 deny）；`will-navigate` 拦下非 `dsh-app:` 且非同源的导航，`http(s)` 同样转发 `shell.openExternal` | `app.asar` 的 main（2026-10-11 逐条 grep 取证，共三处 handler：工作区 view / guest / 主窗口） | `LinksRow`（反馈/star 行）的 `target="_blank"` 链接在官方壳里 = 打开系统默认浏览器；**不带 target 也不会把 UI 导航走**（同样被 `will-navigate` 转发），但带上是显式契约 |
-
-> 桌面壳专属 token `--dsw-desktop-window-tint` 只被欢迎窗口（`renderer/welcome.html`）消费，那份窗口自带整套字面量 token
-> ⇒ **不需要插件映射**（2026-09-30 由出厂包逐文件扫描确认）。
-> 另：`cordis_inspect_query` 的 client Service **目录不是全集**（`configForms` 就不在里面，但 0.2.0 里一堆官方包在用它）
-> ⇒ 别拿目录当「服务不存在」的证据。
->
-> **⚠️ 桌面版装/升插件：两个壳两条路，互不通用（2026-10-02 复核 + 维护者实测）**
-> - **官方壳（Electron）**：**安装** = 应用内**插件界面**填包名 `@nonamelego/dsh-catppuccin`；
->   **升级** = 在插件界面里**先删除、再重新填一遍同一个包名安装**（v0.2.0 既无升级入口也无版本选择器，
->   上游 UI 自己的话是「插件安装后暂不支持自动更新：升级需先卸载再安装新版」）。
-> - **社区壳（`anywhere-labs/dsh-desktop`，仓库已从 `deepseek-harness-desktop` 改名）**：
->   **安装/升级都走命令**——应用内 **Open DSH Terminal** 里 `dsh plugin --profile desktop add|update @nonamelego/dsh-catppuccin`
->   （壳在终端里生成私有 `dsh`/`pnpm`/`node` shim，PATH 只对该终端生效）；图形侧还有内置的
->   Community Market（只有「安装/卸载」，没有升级）。
-> - **系统 PATH 上的普通 `dsh` 两个壳都管不了 `desktop`**：`@deepseek-ai/dsh/lib/bin.js` 的
->   `parseDshArgs(argv, version, manageDesktopProfile = false)` 在 `manageDesktopProfile` 为 false 时调
->   `rejectElectronProfile()` → `error: profile "desktop" is managed exclusively by the Electron application`
->   （按名字硬拒、大小写不敏感）。实测：`node <0.2.0-rc.2>/lib/bin.js plugin --profile desktop list` 报上面这句，
->   `--profile web list` 正常。**只有桌面壳自己的 CLI 入口会传 `manageDesktopProfile: true`**
->   （官方壳 = `resources/runtime/cli/bin/dsh.cmd` → `dsh-desktop-host/lib/cli.js` 的 `runDesktopCli()`，
->   同时把自带的 pnpm 11.7.0 作为 `packageManager` 传下去）。⚠️ **但维护者实测两个壳的路径互不通用**，
->   所以 README 里**不要**给官方壳写 CLI 指令、也不要给社区壳写「删掉重装」。
-> - **壳的判别（2026-10-03 定，取代早先「插件分辨不出是哪个壳」那句）**：`classifyShell()`
->   （`src/profile-detect.ts`）把宿主分成 `web` / `community-desktop` / `official-desktop`——
->   **先判两条社区信号，剩下的 Electron 运行时就当官方**：
->
->   | 信号（在 profile / host 进程里） | 官方壳 | 社区壳 Stable/Beta | 社区壳 Next | 纯 node |
->   |---|---|---|---|---|
->   | `DSH_DESKTOP_NODE_EXECUTABLE`（host env） | ❌ | ❌ | ✅ | ❌ |
->   | `desktopProfiles` 服务（`current.name`） | ❌ | ✅ | ❌ | ❌ |
->   | `process.versions.electron` | ✅ | ✅ | ✅ | ❌ |
->   | **⇒ 判定** | `official-desktop` | `community-desktop` | `community-desktop` | `web` |
->
->   官方侧证据（2026-10-03，`resources/app.asar` 直接 grep）：该变量在壳内**只有 3 处命中，且全部在
->   `packageManager.env` 里**——即交给 **pnpm 包安装 / CLI 子进程**的那份 env
->   （`runCli({ manageDesktopProfile: true, packageManager: { env } })`）——host 子进程走的是
->   `desktopNodeEnvironment(this.node, void 0, this.environment)`，`bin === undefined` 取
->   `{...壳 env, ELECTRON_RUN_AS_NODE: '1'}`，**不设**那个 marker；`desktopProfiles` 在官方 0.2.0-rc.2
->   出厂包集合里 **0 命中**。社区侧：`dsh-desktop-next/src/host/index.ts` 给 host 设
->   `DSH_DESKTOP_NODE_EXECUTABLE`，`dsh-plugin-desktop/src/profile-service.ts` 注册 `desktopProfiles`。
->   顺序是判据的一部分：社区信号先判，否则跑新版 Electron 的社区壳会被官方分支吃掉。
-> - **升级文案按壳分流**（设置页「检查更新」）：`web` / `community-desktop` 给 CLI 命令
->   （`updateCommandFor()` → payload 的 `updateCommand`）；`official-desktop` **不给命令**，
->   改给 `pkg@tag` 包名（`pluginSpecFor()` → payload 的 `updateSpec`）+ 「插件界面里先删除、再重装」
->   的指引（= README「桌面版」那条官方升级路径）。理由：官方壳用户**没有可达的终端入口**
->   （`resources/runtime/cli/bin/dsh.cmd` 代码上允许 `manageDesktopProfile: true`，但壳 UI 不给终端）。
->   护栏：`tests/profile-detect.spec.ts`（6 条判定）、`tests/e2e/update-check.e2e.spec.ts`（三种壳各一条
->   真路由断言，含 `updateCommand`/`updateSpec` 的互斥）、`tests/rows.spec.tsx`（三种壳的渲染文案与按钮名）。
->   三条支路都做过变异验证（删 desktopProfiles 分支 / Electron 恒返回 web / 客户端忽略 `official-desktop`）⇒ 会红。
-> - ⚠️ 缓存陷阱：e2e 里那三条壳断言**共用一个 cache bucket**，必须按 mock 时钟**递增**推进
->   （30 / 60 / 90 分钟）。推同样的量会正好落在上一条自己 stamp 的未来时间点上，静默复用它的裁决 ⇒
->   即使把分支删掉断言也绿（2026-09-24 实测到这个假绿，2026-10-03 把顺序写进注释）。
-> - 回答用户「升到最新版了吗」之前，先问清是哪个壳 + 走的哪条路。
-
-**⚠️ 别再写「Desktop 每次启动用随机端口」**：两个壳都是固定端口，localStorage 的 origin 跨重启稳定。持久存储的理由是
-「localStorage 是 per-browser / per-origin，DSH home 才是机器级真源」（多浏览器、清站点数据、第二个实例落到 43121 这类
-情形），不是「每次启动都空」。这条错误叙述在注释/README 里存活了三个版本，2026-09-24 更正。
-
-**桌面识别：社区壳那一路有效，官方壳那一路 2026-09-24 被证伪**（`src/profile-detect.ts`）：
-
-- 社区壳：`ctx.get('desktopProfiles')` 服务（`src/update-check/host.ts` 探测）——**仍然有效**；
-- ~~官方壳：环境变量 `DSH_DESKTOP_NODE_EXECUTABLE`~~ **❌ 不成立**。上游架构说明原话：「Host 继承调用者的 PATH，
-  不加入 Desktop 私有的 `bin` 目录，因此 PTC 和 agent shell 不会通过该目录解析内部启动器。**`DSH_DESKTOP_NODE_EXECUTABLE`
-  仅为包安装注入。**」（`.agents/notes/implemented/architecture/2026-09-11-desktop-electron-node-runtime.zh.md`）。
-  代码印证：`apps/desktop/src/host-process.ts` 用 `desktopNodeEnvironment(this.node, undefined, …)` 起 host，
-  而 `bin === undefined` 时**不设**该变量（`apps/desktop/src/node-environment.ts`）；`apps/desktop-host/src/index.ts`
-  只在 `runProfile({ packageManager: { env: { … } } })` 里给它——那是**包安装子进程**的环境，不是 profile 进程的。
-  ⇒ **官方桌面壳下 `isDesktopShellEnv()` 恒为 false**（更新行退化成纯 web 文案；profile 名仍对，靠扫 `profiles/` 目录命中 `desktop`）。
-  **已实测的替代信号**：Electron 以 node 模式跑时 `process.versions.electron` 有值（本机实测 `37.10.3`），纯 node 下是 `undefined`。
-  现有两路断言锁的是**旧假设**，改判据时要一并改：`tests/profile-detect.spec.ts`（纯函数）+
-  `tests/e2e/update-check.e2e.spec.ts`（真路由，曾变异验证会红）。
-
-**推论**：新增依赖上游形状的判断时，上游的 `apps/*` 是唯一事实来源——用 `gh api repos/deepseek-ai/deepseek-harness/contents/<path>`
-直接读源码（`desktopProfiles` 这类服务名就是这么做出来的对照），别按印象写。
-
-## 插件卡片图标契约（Plugins 页，2026-10-02 在 0.2.0-rc.2 上取证）
-
-Plugins 页每个 bundle 卡片的图标来自 **Host 读取的包元数据**，不是客户端自带资源——没声明就回落成默认图案。
-判定链全部落在 `@deepseek-ai/dsh-app-boot`（`lib/index.js` 的 `package-meta.js` 区段 → `iconOf()`）：
-
-| 环节 | 位置 | 规则 |
-|---|---|---|
-| 声明 | `package.json` 的 **`icon`** 字段 | 必须是**相对路径**（绝对路径或带 `scheme:` 一律 throw），且必须留在 manifest 目录内 |
-| 格式 | 同上 | 扩展名白名单：`.svg` `.png` `.jpg` `.jpeg` `.webp` |
-| 体量 | `MAX_ICON_BYTES` | 原始字节 **≤ 256 KiB**（超了 throw，不是降级渲染） |
-| 读取 | `iconOf()` | `readFileSync` → `data:<mime>;base64,…` 内联；**不缩放、不裁切、不改色** |
-| 渲染 | `dsh-client-ui-plugin-manager` 的 `.cardIcon` | 容器 **48×48**、`.5px solid var(--dsw-alias-border-l3)`、`border-radius: var(--dsw-radius-lg)`（16px）；内部 `<img class="packageImage">` 是 **36×36 + `object-fit:contain`** |
-
-- **`files` 必须带上图标文件**：Host 读的是**安装后**的包目录，漏进 `files` 就是「仓库里有、tarball 里没有」。
-- 取值路径：`metaOf(name, base)` → `pluginPackages` 服务（`dsh-app-boot` 注册）；客户端只消费 `pkg.meta.icon`。
-- **别指望圆角是圆形的**：容器恒为「圆角方 + 描边」。透明四角的 PNG ⇒ 读感是「方框里悬着一枚圆」（36px，距框边 6px）；
-  想要「方形满幅」得让**资源本身**是满幅方形——`dsh-context` 的 `icon.svg` 就是 1024×1024 满幅图形，所以它看起来是实色方块。
-- 护栏：`tests/plugin-icon.spec.ts` 逐条镜像上面五条（相对路径 / 白名单扩展名 / ≤256 KiB / `files` 收录 / PNG 魔数）。
-  两条变异（从 `files` 移除、扩展名改 `.bmp`）都实测会红。
-- 选型对照脚本：`.debug/icon-preview/gen.mjs`（按**真实 `cardIcon` 取值**渲染候选牌面 + 3× 放大图）。**不入库**。
-
-## 插件详情页的设置区（`plugins.bundle.config`，2026-10-04 在 0.2.0-rc.2 上取证）
-
-插件自身详情页（点开插件卡片那页）中间那块「标签 + 下拉」的设置区**不是自动表单，是插槽**——**谁注册谁显示**，
-不注册整块不渲染（我们此前的状态）。机制全部在 `dsh-client-ui-plugin-manager` 内：
-
-| 环节 | 事实 |
+| 什么时候翻 | 去哪节 |
 |---|---|
-| 渲染点 | `PackageDetail`（组合包页）：`renderSlot("plugins.bundle.config", { view: "page" }, { entryKey: pkg.name })`，**仅当** config ledger 的 `bundles` 集合里有该包名；下面才是 `RowsSection`（「包含的组件」） |
-| 另两个兄弟插槽 | `plugins.item`（官方插件卡片 + summary/page，官方 `ui-settings-agent-loop` / `-shell` 走这条）与 `plugins.row.config`（key = `` `${bundle}#${rowId}` ``） |
-| **key 是什么** | **bundle 的 npm 包名**（`entryKey: pkg.name`）。本插件 = `@nonamelego/dsh-catppuccin`（= `update-check.ts` 的 `PACKAGE_NAME`），**不是** profile 条目 id `dsh-catppuccin` |
-| 注册式样 | `configForms.whileServed([ns], () => slots.inject('plugins.bundle.config', () => slots.register({ name, key, locale, inject }, Card)))`；`whileServed` 保证命名空间不再被服务时**撤掉**区块，而不是留一个空块 |
-| 插槽组件拿到什么 | 页面把 `form`（= `configForms.get(entryId)` 控制器）作为 prop 传进来（`plugins.item` 明确带 `form`；本插件自绘，走自己的 `DurableScope`，不依赖该 prop） |
-| `slots.inject` 语义 | 等**插槽被声明**（`subscribeDeclaration` + `declarationEpoch`）；未声明就永不触发，**不抛错也不挂起** ⇒ 没有 Plugin manager 的宿主上天然静默 |
-| ⚠️ `autoGenerate` 是惰性的 | Host 的 `describe()` 只把 `autoGenerate`（`presentations.get(fiber)?.auto ?? true`）写进 descriptor，**不过滤** `namespaces`；客户端唯一消费点是该页的 `formFor(id)`，它只查 `ns` 在不在。⇒ **去掉 `configure({ auto: false })` 不会让详情页长出表单**（上游文档原话：默认开启，供按 schema 生成页面的客户端使用，目前没有已发布的客户端这样做） |
-| 参照实现 | 本机 `~/.dsh/profiles/desktop/node_modules/dsh-context/lib/client.js`（`plugins.bundle.config`，key = 自己的包名）与壳内 `ui-settings-agent-loop`（`plugins.item`） |
+| 改玻璃 / 设置 / 持久化前，确认宿主形态与两条桌面壳的差异 | **上游形态与维护核心** —— `web` 是核心，`apps/desktop` + `apps/desktop-host` 是官方壳（应用内插件界面装/升），社区壳 `anywhere-labs/dsh-desktop` 走终端命令；两个壳都不接受普通 `dsh --profile desktop` |
+| 动 Windows 标题栏 / 窗口材质 / 外链行为 | **官方桌面壳的插件相关契约** —— 逐条对照表（`dsh-app://` origin、`ELECTRON_RUN_AS_NODE`、`data-windows-titlebar`、标题栏取色 token、外链 `shell.openExternal`）；0.2.1 的两条契约级变化（settings 快照不再带 `mode`、兼容判定迁到 `engines.dsh`）必看 |
+| 判「这个插件是哪个壳」 | 同上的壳判别表：`DSH_DESKTOP_NODE_EXECUTABLE` / `desktopProfiles` / `process.versions.electron` 三信号，**社区信号先判**，剩下的 Electron 运行时就当官方 |
+| 往 `package.json` 加 `icon` 或往 `files` 加东西 | **插件卡片图标契约** —— 相对路径 + 扩展名白名单 + ≤256 KiB + 必须进 `files`；渲染是 48×48 圆角框内 36×36 `contain` |
+| 动 `plugins.bundle.config` 插槽或插件详情页 | **插件详情页的设置区** —— key 是 **npm 包名**不是条目 id；`whileServed` gate；`autoGenerate` 是惰性的（去掉 `configure({auto:false})` 不会长出表单） |
+| 上游发版后复算商城兼容窗口 | **DSH STORE 上架状态与契约** —— 自动批准对本插件结构性不可达；窗口 = 除 `next` 外最高 target 及其下两版；声明写在 `dsh.compatibility`，**绝不能**用 `peerDependencies` |
 
-- 本插件落地：`src/client/detail-card.tsx`（复用四条行组件，含 2026-10-11 新增的纯静态「反馈与支持」行 `LinksRow`）+ `src/client/index.ts` 末尾的注册；**数据层零改动**（两个入口共用
-  `CATPPUCCIN_ENTRY_ID` 那一份 durable section）。SlotMap 成员在 `detail-card.tsx` 内**本地声明**——我们只依赖 `dsh-client-ui-slots` 的类型，并不依赖 `dsh-client-ui-plugin-manager` 这个包（devDep 已升到 `0.2.1-rc.2`，但那个包仍不在依赖里）；
-  将来若把它加进依赖，同形状会合并、异形状会编译报错（那就是删掉本地声明的信号）。
-- 护栏：`tests/reentrancy.spec.ts` 的「Plugins-page card」一组 5 条（key = `PACKAGE_NAME`、`whileServed` 的 gate、无 `whileServed` 的宿主、旧 seam 上不注册、key 等于 manifest `name`）
-  + `tests/rows.spec.tsx` 的组成断言（四条行 + schema 表单渲染不出的那些控件）。
-- 相关配置（Host 侧，别混）：`src/index.ts` 仍 `configure({ auto: false })` —— 它表达的是「本插件自带 UI」，与详情页区块是否出现无关。
+### 这几节里仍然不能忘的硬约束（摘要）
 
-## DSH STORE 上架状态与契约（2026-09-24 核实，issue #1106）
+- **`peerDependencies` 里不要声明 `@deepseek-ai/dsh` 范围**：上游 `evaluatePluginCompatibility` 会据此判定，不满足就**跳过整个 bundle**（`>=0.1.5` 对 `0.1.5-rc.3` 为假）。兼容声明只写 `dsh.compatibility`（store 专有字段）。
+- **`icon` 必须进 `files`**：Host 读的是安装后的包目录，漏了就是「仓库里有、tarball 里没有」。
+- **`plugins.bundle.config` 的 key = npm 包名**（`@nonamelego/dsh-catppuccin`），不是 profile 条目 id `dsh-catppuccin`。
+- **设置配置真源按宿主版本分两套**：≤ `0.1.6-alpha.2` 走 `~/.dsh/settings.yaml` 的 `catppuccin:` 段；≥ `0.1.7-alpha.1` 走 profile patch `cordis.patch.yml` 的 `config:`（表单 ns = profile 条目 id = `CATPPUCCIN_ENTRY_ID`，有断言钉住）。`src/client/state-sync.ts` 同时支持两侧，**任何一侧都不能写成硬依赖 `inject`**（写进去另一侧会永久 pending，就是 issue #15 的现象）。
+- **`~/.dsh/catppuccin-state.json` 只是 0.5.0 前的一次性迁移源**，此后不再跟踪；别拿它当现状（它缺 `updateChannel` / `shikiStyle` 等后加字段）。
+- **本机 `bash` 缺 coreutils**：`ls` / `sed` / `grep` / `sleep` 可能 not found，`rm` 被 shim 拦——删文件用 `node -e` 调 `node:fs` 的 `unlinkSync`，跑脚本走 PowerShell 或 `node`。
 
-商城（[`AI-Scarlett/DSH-Store`](https://github.com/AI-Scarlett/DSH-Store)）里我们的条目 `id = dsh-catppuccin` 是
-**`status: blocked` + `updatePolicy: external-only`**：商城不提供安装按钮，但**保留 GitHub 手动安装入口和风险原因**，
-已有用户仍可 `dsh plugin add`。每 8 小时自动复检一次，会跟随默认分支的新 Commit 自动刷新版本与元数据。
-
-- **自动批准（`source-verified`）对本插件结构性不可达**，别再去试。`registry/automation-policy.json` 的
-  `automaticApproval` 要求：无 `preinstall/install/postinstall/prepare`、无 `dependencies`、显式 `files`、
-  声明 DSH 与 Node 兼容，**且**运行时代码里 `files/network/commands/credentials/protectedDsh/nativeOrExecutableArtifacts`
-  信号**全为零**。扫描面 = 仓库里除 `node_modules|vendor|test|tests|docs|examples|fixtures|benchmarks|coverage|.github`
-  之外的所有 `.ts/.tsx/.js/.mjs/.cjs/.json/.yml/.sh/.py`（**`scripts/` 也算运行时源码**；`*.map` 不算）。
-  ⇒ 我们读 `$DSH_HOME`、写 `~/.dsh-tui/themes/`、fetch npm registry，**必然红灯**。
-- **兼容窗口的算法**（`src/dsh-release-policy.mjs`+`dsh-release-policy.js`）：取 dist-tag 里**除 `next` 外**的最高
-  支持版本作 target，再取 ≤ target 的最高三版。**窗口会随上游 dist-tag 移动，不是常量**：
-  - 2026-09-24 实测 `{0.1.7-alpha.1, 0.1.7-alpha.2, 0.1.7-rc.1}`（当时 target = `alpha` 的 `0.1.7-alpha.2`）；
-  - **2026-09-30 实测 `{0.1.7-rc.2, 0.2.0-rc.1, 0.2.0-rc.2}`**（target = `latest` 的 `0.2.0-rc.2`；`next` 也是 0.2.0-rc.2、
-    `alpha` 反而退到 0.1.7-alpha.2）——**声明没跟上的那两天，窗口内 `compatible` 命中为 0**，所以每次上游发版后
-    用 `.debug/dsh-store/verify-manifest.mjs` 复算一遍，别只看记忆里的窗口。
-  - **2026-10-14 复算 `{0.2.1-alpha.1, 0.2.1-alpha.2, 0.2.1-alpha.3}`（target `0.2.1-alpha.3`）⇒ 窗口内命中
-    `compatible` = 0**—— `package.json` 声明里最高的两条仍是 `0.1.7-rc.1` / `0.2.0-rc.2`，都没进新窗口。
-    这不影响已安装用户（商城条目本来就是 `blocked` + `external-only`），但**要让商城窗口里重新出现一条 `compatible`
-    命中，得先实测上游新版再把结果写进声明**；没测过就不要为了凑窗口凭空标 `compatible`。
-  规则：**窗口内 ≥1 条 `compatible` 即可**；`approved` 条目三者全非 `compatible` 会转 `unlisted`。
-- **声明写在 `package.json` 的 `dsh.compatibility`**（`dsh` 范围字符串 + `dshReleases` 逐版本 + `dshOperations` 逐版本
-  `install/start/uninstall/rollback`，值 `passed|failed|unknown`）。这是 **store 专有**字段：上游
-  `@deepseek-ai/dsh-package-manifest` 的 `DshManifest` 里没有 `compatibility`，上游也不解析它。
-  ⚠️ **绝不能用 `peerDependencies` 里的 `@deepseek-ai/dsh` 范围声明兼容**：上游 `dsh-app-boot` 的
-  `evaluatePluginCompatibility` 会据此判定，不满足就**跳过整个 bundle**（`>=0.1.5` 对 `0.1.5-rc.3` 为假）。
-- 复现工具：`.debug/dsh-store/`（对方策略源码副本 + `probe-exact.mjs` 逐文件跑信号 + `probe-window.mjs` 算窗口 +
-  `verify-manifest.mjs` 用对方函数校验本仓库 manifest）。**不入库**。
-- 顺带发现：商城条目名/分类是错的（「用量统计看板（DSH Catppuccin）」/ `experimental`，应为 themes），
-  他们的本地化把 stats line 误读成了用量看板。
-- 若要真正上架：提交 `lib/` 构建产物（去掉 `prepare`）+ 去 DSH-Store 提 PR 申请 `user-reviewed`（人工通道），
-  并接受对方「高权限项目可能仍需保持 guarded」的判定。
+**测量资产**（真页 A/B 的跑法、三条硬要求、已知无效方向）见同一份文档的末尾「本机测量资产」一节：
+**噪声底线先收敛**（轮询到两张连续截图完全一致）、**A/B 双向注入并核对 `getComputedStyle`**、
+**控制项必须 DIFFERS**。⚠️ 那条「探针目录已随缓存清理丢失」的清单**也已经过期**——`.debug/` 里的
+历史取证脚本在 2026-11-16 被批量删空（详见 `.workbuddy/memory/`），引用前先 `ls` 确认。
 
 ## 下次发版 SOP
 
@@ -434,230 +262,35 @@ Plugins 页每个 bundle 卡片的图标来自 **Host 读取的包元数据**，
 > - **走到 `0.7.9`、该往下一个号走的时候，先问维护者要不要用 `0.8.0`**——不要自行决定，也不要
 >   顺手写成 `0.8.0-beta.n`。没问就到 `0.7.9` 为止。
 
-> ⚠️ **发版版本号**：`latest` = **`0.7.4`**（2026-11-14；tag `v0.7.4` → Publish run `43607571370` success
-> —— Typecheck / Build / Test / `Verify changelog entry` / `Publish to npm` 全绿，日志
-> `+ @nonamelego/dsh-catppuccin@0.7.4`；CI `43607571451` success；`dist-tags.latest` 约 2 分钟后翻到 `0.7.4`）
-> = **issue #40**（插件页 sticky 页头回到地面：座位改用宿主 0.2.2 新露的 `data-plugin-bar` / `data-natural`，
-> 配方取 #29 的 dock —— **地面色**填充 α70% 起 + blur + 底部 12px 渐隐、取 wash 亮端；自动化任务页根部并入
-> body 地面声明）+ **issue #41**（第三方浮层契约：卡的 `z-index: 8` 是载荷 ⇒ 卡内浮层上限就是卡层，浮层须
-> `createPortal` 到 body；只落文档 + 4 条护栏，**CSS 零改动**）。
-> **两条 issue 均已回帖**（#40 `6879301612` / #41 `6879300396`），等报告人复验。
-> ✅ **两条都已收尾（2026-11-18 / 2026-11-21 按 `COMPLETED` 关闭）**：#40 白带由 `0.7.5` 修复并经报告人复验；
-> #41 的「灰糊」真因已定为 H1（blur 本身，非半径），皮肤侧随 `0.7.5` 发（见 `docs/issue-41-…` §11–§13），
-> 层叠 / 定位那半转 `NoiraBaka/dsh-compact-suite#2`。
-> ⚠️ 仍未做：#40 的 Latte 像素复验（带子上下沿 20px 采样、滚动中途下沿是否还有硬切）与 4 风味 × 光斑 0/200%
-> 同色采样；macOS / Linux 壳未验。
-> 上一版 `latest` = **`0.7.3`**（2026-11-08；tag `v0.7.3` → Publish run `42452736868` success、
-> CI `42452727363` check + boot-e2e 双绿、`dist-tags.latest` 已翻 `0.7.3`、制品实测 `lib/client.js` 三条
-> 焦点环规则齐全：`:is(input,textarea):focus-visible{outline:none}`、
-> `:has(>:is(input,textarea):focus-visible)`、`:focus-visible:not(input):not(textarea)`）
-> = **焦点环改画在搜索字段容器上**（#22 同类补丁）：宿主搜索字段是「圆角带边框容器 + 透明裸 `input`」，
-> 旧的全局环落在 `input` 上 ⇒ 圆角胶囊里出现直角蓝框贴文字；改为 input 清环、由直系父容器承接同一套配方。
-> **测试 435 全绿**（24 文件）。#22 已关闭，本轮无需回帖；方案与真机读数见
-> `docs/issue-22-rim-regression-2026-11-07.md`「已采纳：方案 2」。
-> ⚠️ 仍未做：`:has()` 需 Chrome 105+（现役壳 152）；macOS / Linux 壳未验。
-> 上一版 `latest` = **`0.7.2`**（2026-11-07；tag `v0.7.2` → Publish run `42334870089` success、
-> CI `42334857906` check + boot-e2e 双绿、制品实测 `lib/client.js` 含 1 处 `[data-message-bubble]` 与
-> 1 处 `[class*=bubbleWidth]`、旧的裸子串规则 `[class*='bubble']` 已 0 处、`[role=tooltip]` 不再出现在圆角组）
-> = **issue #39**（Latte + 云母下 tooltip 被「气泡」子串规则一起刷成浅玻璃：tooltip 自绘
-> `--dsw-alias-tooltip-bg`、文字硬编码 `--dsw-static-neutral-bluish-00` ⇒ 实测 **1.00:1**，关玻璃 7.06:1；
-> 改为**点名座位** `[data-message-bubble]` + 问答气泡的「宽度包装层子元素」，tooltip 座位连圆角都不碰）。
-> **测试 432 全绿**（24 文件）。**已回帖**（`6701771076`），等报告人复验。
-> 方案与三态审计（云母转录页/菜单/设置/兼容）见 `docs/issue-39-tooltip-bubble-guard.md`。
-> ⚠️ 仍未做：四风味全矩阵的 tooltip 扫描只跑了 Latte + Mocha 两态（compat 只验 tooltip 一条）；
-> macOS / Linux 壳未验。
-> 上一版 `latest` = **`0.7.1`**（2026-11-06；tag `v0.7.1` → Publish run `42167449181` success、
-> CI `42167449272` check + boot-e2e 双绿、registry `dist-tags.latest` 约 3 分钟内翻到 `0.7.1`、
-> `versions['0.7.1'].dist.attestations` 为 true、制品实测 `lib/client.js` 含 1 处
-> `[data-dsh-glass-compat][data-windows-titlebar]` 规则与 4 处 `writeLocalSection`）
-> = **issue #37**（compat + Windows 标题栏：把宿主自己的 `--dsw-specific-sidebar-fill` 还给 `frame`，
-> 内容列左上角那个 16px 缺口不再透出地面光斑。**未采纳**报告人的「半径归零」——变量声明在 `frame`
-> 元素自身，写在 `html` 上无效，已用 Chrome headless 实测证伪）+ **issue #38**（双端 `followDark`
-> 回写死循环：两处手抄清单合并成 `writeLocalSection()`，映射类型逐字段、`glass` 排最后）。
-> **测试 429 全绿**（24 文件）。**两条 issue 均已回帖**（#37 `6677595978` / #38 `6677596659`），等报告人复验。
-> ⚠️ 仍未做：#37 的像素前后截图（本机壳窗口 `visibilityState=hidden`，`Page.captureScreenshot` 与
-> `Page.startScreencast` 全部挂住，只有计算样式 + 命中测试）、macOS 壳未验。
-> 上一版 `latest` = **`0.7.0`**（2026-11-04；tag `v0.7.0` → Publish run `41806989074` success、
-> CI `41806988970` check + boot-e2e 双绿、registry `dist-tags.latest` 已翻到 `0.7.0`、
-> `versions['0.7.0'].dist.attestations` 为 true、制品实测 `lib/client.js` 含 15 处 `followSystem`、
-> `lib/index.js` 含 3 处 `prefers-color-scheme`）= **issue #36**（跟随系统深/浅色：偏好留 `system` +
-> `overrideTokens` 两半层；「跟随系统」更名「关闭（官方主题）」）+ 前两条未发条目（rc.5 兼容声明、
-> 迁移成功不再写 stdout）。**测试 422 全绿**（23 文件）。**已回帖**（`6627374860`，含真机
-> `themeSource` 恒 `system` / Latte `#eff1f5` vs Mocha `#cdd6f4` 的读数与三步复验口径）。
-> ⚠️ 仍未做：设置面板开关的真机截图（本机打不开设置对话框，只有 jsdom 覆盖）、Linux/macOS 壳未验。
-> 上一版 `latest` = `0.6.7`（2026-11-03；Publish run `41484214188`）= **issue #34**（座位守卫：图片预览层
-> 还给宿主，PR #35 by `aurasuisui`，squash `e117509`）+ **issue #32 第二轮**（地面光斑范围旋钮
-> 100–250%，默认 100%）。**测试 403 全绿**（22 文件）。
-> ⚠️ **登记处会滞后**（不是发布失败）：0.6.7 那轮打完日志后仍报旧 `latest`、制品 tarball 404，约 10 分钟后才翻；
-> 0.7.0 这轮只用了约 2 分钟。**判断发布成功只看 run 日志里的 `+ …@<version>`**，别据 dist-tags 重发。
-> 上一版 `latest` = `0.6.6`（2026-11-01；Publish run `41320146274`）= `0.6.6-beta.1` **转正** +
-> 两条上游建议同批：**issue #33**（设置面板里第三方 `position:fixed`
-> 弹层不再被面板的 `backdrop-filter` 重新锚定 / 弹层过透 / 吸顶条圆角）、**issue #31（上游新号）**
-> （云母模式卡片间距滑条 4–24px，默认 12）、**issue #32**（地面光斑强度 0–200%，100% = 默认）。
-> **测试 398 全绿**（22 文件）。**三条 issue 均已回帖**（#33 `6559838520` / #31 `6559838906` /
-> #32 `6559839413`），等报告人复验。
-> ⚠️ 仍未跑：`#32` 的 Latte 对比度标定与四风味强度截图（`GLOW_STRENGTH_MAX=200` 目前是保守值）、
-> `#31` 的 4/12/24 三档真机截图、真机首帧像素采样（`docs/issue-30-first-paint-flash.md` §7）、
-> #30 真机验收。
-> 上一版 `latest` = **`0.6.5`**（2026-10-29；tag `v0.6.5` → Publish run `40735873824` success、
-> CI `40735873779` 的 check + boot-e2e 双绿、registry `dist-tags.latest` 已翻到 `0.6.5`、
-> `versions['0.6.5'].dist.attestations` 为 true）= 
-> `0.6.5-beta.0` + `0.6.6-beta.0` + `0.6.5-beta.2` 全链**转正**：**issue #30**（新 origin 首次加载把配置
-> 重置为默认值）+ **issue #30 补充**（首屏不再先闪官方深色，Host pre-paint 注入）+ **issue #31**（快速切换
-> 风味偶发失败：迟到的文档回声不再回滚更新的本地选择）。**测试 378 全绿**（22 文件）。
-> ⚠️ 仍未跑：真机首帧像素采样（`docs/issue-30-first-paint-flash.md` §7）、#31 前台窗口复测、#30 真机验收。
-> 上一版 `latest` = **`0.6.4`**（2026-10-21；Publish run `39614662496` success、日志
-> `+ @nonamelego/dsh-catppuccin@0.6.4` 带 provenance、tag 显式 `latest`；CI `39614583168` 的 check +
-> boot-e2e 双绿）= **`0.6.4-beta.0` 转正** + **框语言 ⑤ 的第二半修复**（顶栏补 `width: 100%`：
-> `margin-inline: auto` 把块级盒降成 fit-content，`max-width` 撑不开，真机顶栏只有 266px 而卡 856px
-> ⇒ 修后 856 = 856）+ **首次真机验收**（官方壳 `0.2.1-rc.2`：issue #29 的 α / blur / mask / 几何逐项
-> 实测、#19 命令面板祖先链 `backdrop-filter` 命中 0、框语言 ①②③⑦ 与 issue #27 设置分区目视过）+
-> **玻璃预览图重拍**（旧图顶栏正是 ⑤ 的塌陷态，且侧栏展开露了工作区名）。**测试 352 全绿**（20 文件；
-> 现为 **353**——`572bbec` 给 ⑤ 补了一条「两份宽度上限必须一致」的漂移护栏。该提交在 `0.6.4` tag 之后，
-> **未随 `0.6.4` 发出，已随 `0.6.5`**；纯测试，不影响产物行为）。
-> 仍未跑：四风味 × mica/compat 全矩阵、`signature` 回归。⑤ 的折叠分支 2026-10-21 已用「临时加
-> `data-sidebar-collapsed`」的方式验过 CSS 分支（1383.3 = 列 − 44、右边缘 −16 无溢出、还原一致），
-> 但**真按钮触发折叠**仍没走过。
+> ⚠️ **发版版本号**：`latest` = **`0.7.5`**（2026-11-17；tag `v0.7.5` → Publish run `44024618596` success、
+> CI `44024612555` 双绿）= **issue #41 的「材质那半」**：卡内借用菜单 token 的第三方面板把
+> `--dsw-menu-backdrop-filter` 在卡子树里塌成 `none`（浮动 + compat 都做），**不是调半径**——
+> 无头复现里 stock 40px 剩 0.2%、皮肤自己的 14px 剩 0.8%，两者肉眼无差，去掉 blur 才回到 30–37%；
+> 同批新增设置项 **卡内浮层实度** `glass.cardOverlay`（30–180%，100 = 宿主 alpha，因为模糊只有开/关两档，
+> 填充才是连续轴）。**测试 457 全绿**（24 文件）；真机已验（官方壳 `0.2.2-rc.3` / mica / DPR 1.5）。
 >
-> 上一版 `latest` = **`0.6.3`**（2026-10-19；Publish run `39143921957` success、日志
-> `+ @nonamelego/dsh-catppuccin@0.6.3` 带 provenance、tag 显式 `latest`；CI `39143719780` 的 check +
-> boot-e2e 双绿）= `0.6.3-beta.0/.1/.2/.3` 全链**转正** + **issue #27**（设置收敛到独立分区、控件换官方
-> 原子件）+ **issue #28**（输入卡下方状态栏补背板）+ **上游 DSH 0.2.1 适配**（settings seam 的 `mode`
-> 被上游删除，插件一度改设置不落盘）。**测试 336 全绿**（20/20 文件）。兼容下限同时抬到 DSH
-> `0.1.7-rc.1`（`engines.dsh` 与商城元数据同步；`dshReleases` 已清掉低于下限的三条）。
-> 上一版 `latest` = **`0.6.2`**（2026-10-13；Publish run `38373767687` success 30 s、日志
-> `+ @nonamelego/dsh-catppuccin@0.6.2` 带 provenance；CI `38373498824` check + boot-e2e 双绿 1 m 37 s）
-> = `0.6.2-beta.0/.1/.2` 全链**转正** + **issue #22 第三轮 ①②③**（选中行色统一 / 一级弹层去实线框 /
-> 供应商胶囊去描边；CDP 四风味 + 玻璃关 + compat 复测）+ issue #22 追评（rim-strong）与「拆融合」+
-> issue #23 注册容错。**测试 289 全绿**（20/20 文件）。原计划的 `0.6.2-beta.3` 未单独发布、内容并入本版。
-> 上一版 `latest` = **`0.6.1`**（2026-10-08；Publish run `37651773918` success、日志
-> `+ @nonamelego/dsh-catppuccin@0.6.1` 带 provenance；CI `37651749540` 的 check + boot-e2e 双绿）
-> = `0.6.1-beta.0` **转正** + **修复 issue #21**（玻璃层三处裸 `header` 元素选择器误命中插件页的页面头，
-> 收窄为 `[data-phase] header`；CDP 真页实测：工具条对卡片的上/下距 **11px / 29px → 0 / 20**，
-> 即恢复上游 stock，且会话顶栏几何不变）。**测试 269 全绿**（267 + 本次新增 2 条护栏）。
-> 上一版 `latest` = **`0.6.0`**（2026-10-04；与 `0.5.10-beta.1` **零代码差异**，
-> Publish run `37181444425` success 33 s、日志 `+ @nonamelego/dsh-catppuccin@0.6.0` 带 provenance；
-> CI `37181444159` check + boot-e2e 双绿 1 m 49 s）= 插件详情页加上设置区 + 插件卡片图标 + 「检查更新」
-> 按宿主分流 + README 修缮与四风味预览关玻璃重拍（完整条目见 CHANGELOG 的 `## [0.6.0]` 节）。
-> **`beta` = `0.6.6-beta.1`**（2026-11-01；Publish run `41317223773` success、CI `41317223588` success、
-> registry `dist-tags.beta` 已翻到 `0.6.6-beta.1`，`latest` 仍是 `0.6.5`）= **issue #33**：设置面板里第三方
-> 插件（`dsh-plugin-tool-management`）的 `position:fixed` 弹层被面板的 `backdrop-filter` 重新锚定
-> （菜单整体平移一个面板原点 → 打不开 / 乱跑）+ 弹层过透（42% 无 blur）+ 吸顶工具条是圆角面板里的
-> 直角色板 + 入场动画 `transform` 留了 240ms 空窗。真机 CDP 逐项实测，测试 **384 全绿**（22 文件）。
-> 取证：`docs/issue-33-fixed-popover-containing-block.md`。
-> ⚠️ 版本号选 `0.6.6-beta.1` 而不是 `0.6.6-beta.0`：后者是 2026-10-27 并行会话误发的号（内容已归位到
-> `0.6.5`），再发 `-beta.0` 会与它撞车。
-> ⚠️ 未做：compat 的 `[data-sidebar-right-panel]` blur（同族缺陷，元素某些状态 `width:0`，需单独量）；
-> issue #33 报告人未复验。
+> **`beta` = `0.7.6-beta.0`**（2026-11-18；tag `v0.7.6-beta.0` → Publish run `44330435967` success、
+> CI `44330436018` 绿）= **上游 `dsh-market#1237`（PR #1246，1.73.21）的吸顶行**：对方给出
+> `var(--dshm-sticky-bg, …)` / `var(--dshm-stuck-bg, …)` 两个未声明变量，本皮肤让**静止态交还地面**、
+> **吸顶态画地面场本身**（逐字复制 body 的三层声明 + 行上 `background-attachment: fixed` 做视口锚定），
+> 不碰 hashed 类名、不加 blur、不动 `--dsw-alias-bg-base`。float only。取证见
+> `docs/issue-gh-1237-market-sticky-rows.md`。**该条目仍在 CHANGELOG 的 `[Unreleased]` 里**（预发布惯例：
+> 不单独落版本节，转正时再落）。
 >
-> 上一版 `beta` = **`0.6.5-beta.2`**（0.6.5 转正后未被覆盖）；再上一版 `beta` = **`0.6.4-beta.0`**（2026-10-19；
-> Publish run `39248943503` success、日志
-> `+ @nonamelego/dsh-catppuccin@0.6.4-beta.0` 带 provenance、tag 显式 `beta`；CI `39248943583`
-> check + boot-e2e 双绿）= **issue #29 状态栏背板改磨砂幕布**（同色 α70~84% + blur + 顶部 18px mask
-> 淡入，几何沿用 #28；`docs/issue-29-dock-glass-veil.md`）+ 框语言审计 P1~P3（四条框规则统一 /
-> 顶栏与轨迹面板跟随输入卡宽度 / 设置项加真值样本与「看一眼主界面」出口）。**测试 352 全绿**（20 文件）。
-> 当时的「真机 CDP 像素探针未跑」已在 2026-10-21 补跑，数字见 `docs/issue-29-dock-glass-veil.md` §5.1。
-> 上一版 `beta` = **`0.6.3-beta.3`**（2026-10-18；Publish run `39109687611` success 33 s、日志
-> `+ @nonamelego/dsh-catppuccin@0.6.3-beta.3` 带 provenance；CI `39109564288` check + boot-e2e
-> 双绿，boot **22/22 项通过（3 项跳过）**）= **issue #27 设置独立分区**（`settings.section` 导航项
-> 「Catppuccin」+ 控件换官方 primitives，删掉 4 条 general 行）+ **issue #28 dock 背板**（卡外
-> 状态栏不再被滚动正文穿透）+ **上游 DSH 0.2.1 适配**（settings 快照删掉 `mode`，原判据恒假 ⇒
-> 改设置不落盘；现为「`ready` 且非显式 `memory`」）+ **兼容下限抬到 `0.1.7-rc.1`**（设置页消费
-> primitives 的 `SegmentedControl`，该导出自 0.1.7-alpha.1 才有；`engines.dsh` 与
-> `dsh.compatibility.dsh` 同步）+ boot-e2e 适配设置分区 / 0.2.x 模态面板 / `role=tab` 分段并把
-> 宿主从 `0.1.5-rc.1` 升到 `0.2.1-rc.2`。**测试 336 全绿**（20 文件）。
-> 上一版 `beta` = **`0.6.3-beta.2`**（2026-10-16，commit `78def86`；Publish run `38898451200` success、
-> CI `38898451227` check + boot-e2e 双绿）= 桌面壳主区放开（centerCol 不再是不透明板）+ 原生标题栏
-> 改吃侧栏面 + 产物块锚点 P0 + 「继续执行目标」通知卡玻璃座位；未单独落节，内容并入 CHANGELOG 的
-> `0.6.3` 条目。
-> 上一版 `beta` = **`0.6.3-beta.1`**（2026-10-16；Publish run `38869618718` success ~40 s、日志
-> `+ @nonamelego/dsh-catppuccin@0.6.3-beta.1` 带 provenance；CI `38869601455` check 29 s + boot-e2e
-> 1 m 21 s 双绿、boot 21/21 项通过）= **产物块（官方 `dsh-client-ui-deliverables`）改用与侧栏同一张
-> `--dsh-glass-card` 面**（卡头/文件行/交付文件卡全落同一 token，rim-soft、14px、分隔线换主题发线；
-> 仅 mica，不加 blur；实测 #141420 / Latte #edeff3 ≈ 侧栏 #151520 / #eff0f4）+ **地面光斑转开关
-> （issue #26，默认关）** + **侧栏 rim 降档（issue #26 追办 ②）** + 接线护栏（durable section 每个字段
-> 必须进写操作）+ 构建加固（样式表解析失败即构建失败）+ 新会话空玻璃框修复（`headerBlank` 守卫）+
-> 思考卡玻璃座位。**测试 311 全绿**（307 → 311：产物块 4 条护栏，**8 组变异全部验证会红**）。
-> 两个实现陷阱写进了代码注释：上游暗色覆盖 `body[data-ds-dark-theme] .…_card` 是 (0,2,1)，
-> 选择器必须锚在 `body` 上；交付文件卡自带 `background: var(--deliverable-fill)`，只改变量不够。
-> 上一版 `beta` = **`0.6.3-beta.0`**（2026-10-15；Publish run `38737646305` success、日志
-> `+ @nonamelego/dsh-catppuccin@0.6.3-beta.0` 带 provenance；CI `38737619544` check + boot-e2e 双绿）
-> = **地面氛围层（issue #25，方案 L2）**：纯色地面 → 同色系 wash + 两枚静态柔光斑（全部取自已映射
-> token、四风味自动跟随；亮度拉满整体塌缩回纯白 / 纯黑）+ **issue #24 修复**（删除会话根入场动画，
-> 切换会话不再闪；`918f18b`）。CDP 实测：光斑中心 ΔRGB = 25（Mocha）/ 19（Latte）、无光斑区 Δ = 0。
-> **测试 292 全绿**（289 → 292；新增 ground ambience 3 条，变异验证过）。实施与两处实测偏差见
-> `docs/issue-25-ambient-ground.md` §10。
-> 上一版 `beta` = **`0.6.2-beta.2`**（2026-10-13；Publish run `38287525195` success 32 s、日志
-> `+ @nonamelego/dsh-catppuccin@0.6.2-beta.2` 带 provenance；CI `38287240048` check + boot-e2e 全绿，
-> **测试 289 全绿**（281 → 289））= 输入区「拆融合」（玻璃卡只包输入区、统计行回卡外）+ 主输入面双重
-> 影 + 标准预设默认模糊度 2 → 5px + **issue #23 注册容错**（与语言包共存不再炸 boot）+
-> issue #22 追评（主输入面 rim-strong 档）+ 反馈行文案点身份。首轮 CI `38286922335` 抓到一处漏改断言
-> （glass-layer.spec 的 shipped default 仍为 2），修复后全绿。
-> 上一版 `beta` = **`0.6.2-beta.1`**（2026-10-11；Publish run `38122408831` success、日志
-> `+ @nonamelego/dsh-catppuccin@0.6.2-beta.1` 带 provenance；CI `38122409040` check 24 s + boot-e2e 1 m 19 s 双绿）
-> = 「反馈与支持」行（LinksRow）+ **issue #22 三修**（模型弹层换座到 MenuSurface 材质面 / 侧栏右侧蓝线移除 /
-> 选中态去 1px 内环；顺带复活分组标题胶囊），真页 CDP 验证（reporter 同款 Latte + mica + blur 12 + frost 45）。
-> **测试 281 全绿**（274 + LinksRow 2 + glass-css 新增 5）。
-> 上一版 `beta` = **`0.6.2-beta.0`**（2026-10-10；Publish run `38039861018` success 40 s、日志
-> `+ @nonamelego/dsh-catppuccin@0.6.2-beta.0` 带 provenance；CI `38039848400` check 24 s + boot-e2e 1 m 29 s 双绿）
-> = 2026-10-10 全量审查（`docs/code-review-2026-10-10.md`，无 Blocker/Critical）后的 **P1 三修**：
-> R3 更新检查客户端 fetch 补 15 s 超时、R1 `setTheme` 包装卸载守卫、R2 boot 窗口防回滚；
-> **测试 274 全绿**（269 + 5 条，三组经变异验证）。再上一版 `beta` = **`0.6.1-beta.0`**（2026-10-07；
-> Publish run `37621692087` success 45 s、CI `37621692252` 全绿 1 m 41 s）= 玻璃模式下选中会话行的
-> 定位器重设计。
-> 当前 dist-tags = `latest: 0.6.5` / `beta: 0.6.5-beta.2`（2026-10-29 复核，`curl
-> https://registry.npmjs.org/-/package/@nonamelego%2Fdsh-catppuccin/dist-tags`；**权威信号始终是 run
-> 日志里的 `+ …@<version>`**，dist-tags 端点这次 1 分钟内就翻新、上一轮却要 3 分钟——别拿它当发布成功的判据）。
-> `0.6.6-beta.0`（2026-10-27）= **issue #30 补充**——首屏不再先闪官方深色：Host 经
-> `webserver/index-inject` 把当前持久化风味的整张 `--dsw-*` 表注入 index（`html body` 选择器 + body script
-> 对齐 `data-ds-dark-theme`），Client 在风味真正生效时摘除。方案与实测见
-> `docs/issue-30-first-paint-flash.md`。Publish run `40481414068` success、日志
-> `+ @nonamelego/dsh-catppuccin@0.6.6-beta.0`、显式 `tag beta`；CI `40481413311`（check + boot-e2e）双绿；
-> **测试 373 全绿**（22 文件）。⚠️ 真机首帧像素采样**未跑**（文档 §7）。
-> `0.6.5-beta.0`（2026-10-27）= **issue #30**——新 origin 首次加载把配置重置为出厂默认的修复
-> （`replayLocalChanges` 只回放真正动过的字段；arming 只在有增量时；玻璃订阅只在持久化字段变化时才排写入），
-> 方案与三组变异见 `docs/issue-30-boot-pending-push.md`。Publish run `40477610164` success、日志
-> `+ @nonamelego/dsh-catppuccin@0.6.5-beta.0` 带 provenance、显式 `tag beta`；CI `40477609960`
-> （check + boot-e2e）双绿；**测试 360 全绿**（20 文件）。⚠️ 真机验收**未跑**（本机限制，步骤在文档 §9）。
-> **`0.6.0`（正式版）= 插件详情页加上设置区 + 插件卡片图标 + 「检查更新」按宿主分流 + README 修缮与
-> 四风味预览关玻璃重拍**——四条完整条目见 CHANGELOG 的 `## [0.6.0] - 2026-10-04` 节。⚠️ 真机 e2e **未跑**
-> （本机 Playwright 不可用，属环境限制；详情页设置区可由维护者在官方壳内自测）。
-> 上一版 `latest` = **`0.5.9`**（2026-10-02）。
-> 上一版 `beta` = **`0.5.10-beta.1`**（2026-10-04；Publish run `37179583576` success，日志
-> `+ @nonamelego/dsh-catppuccin@0.5.10-beta.1` 带 provenance；CI `37179583423` check + boot-e2e 双绿；
-> dist-tags 约 45 s 内生效）= 插件详情页加上设置区（预发布按仓库惯例不单独落节，转正后落成 `## [0.6.0]`）：
-> 新增 `src/client/detail-card.tsx` + `plugins.bundle.config` 插槽注册（key = **npm 包名**），把「设置 → 通用」
-> 那三条行也挂到插件自己的详情页上；数据层零改动（两个入口共用 `CATPPUCCIN_ENTRY_ID` 那份 section）。
-> 机制取证与护栏见「## 插件详情页的设置区」一节。**测试 267 全绿**，三条变异实测会红（key 换成条目 id /
-> 去掉 `whileServed` / 卡片里删掉更新行）。⚠️ 真机 e2e **未跑**（本机 Playwright 不可用，属环境限制）。
-> 上一版 `beta` = **`0.5.10-beta.0`**（2026-10-03）= 插件卡片图标 + 「检查更新」按宿主分流：
-> 前者给仓库根加 `icon.png`（`package.json` 的 `icon` + 进 `files`；Host 读包元数据内联成 data URI，
-> 卡片容器 48×48 + 内部 `<img>` 36×36 + `object-fit:contain`）；后者新增 `classifyShell()` 把宿主判成
-> `web` / `community-desktop` / `official-desktop`，官方桌面版不再给**无处可跑**的
-> `dsh plugin --profile desktop …`，改给 `包名@渠道` + 「插件界面里先删除再重新安装」。**测试 260 全绿**，
-> 三条分流支路均变异验证过。⚠️ 真机 e2e **未跑**（本机 Playwright 不可用，属环境限制）。
-> 上一版 `beta` = **`0.5.9-beta.1`**（0.5.9 的最后一个预发布，2026-10-01）。
-> **`0.5.9`（2026-10-02，当时的 latest）= 上游 0.2.0 线适配 + 玻璃模式切换两条修复 + 命令面板毛玻璃**：前两项随 `0.5.9-beta.0`
-> （补 18 个漏映射 token 至 190/190 全覆盖、兼容声明跟进 0.2.0、Windows 标题栏顶部渐隐、「切云母/兼容会闪一下」
-> 与「切得快时第二次被回滚」），第三项随 `0.5.9-beta.1`（issue #19：composer 的材质搬到 `::before` 材质面，
-> 让 `[data-trigger-menu]` 脱离 backdrop root，实测面板区 stdev 31.58 → 0.00）。**转正时与 `0.5.9-beta.1` 零代码差异**，
-> 唯一新增改动是 `vitest.config.ts` 的 `hookTimeout: 60_000`（本机满载时 `tests/tui-themes.spec.ts` 的 `afterAll`
-> 清临时目录会超默认 10s，把整轮 `pnpm test` 的退出码弄成非零）。⚠️ **issue #19 那条的真机 e2e 未跑**
-> （`docs/issue-19-palette-blur.md` §10 列了三条待补）；维护者自测口径 = 敲 `/` 看面板毛玻璃 + 分栏态（右侧栏打开）
-> 再敲一次看输入栏内有无位移。上一版 `beta` = **`0.5.7-beta.0`**（2026-09-24 下半场，内容为 `0.5.7` 的真子集：
-> **官方桌面壳改用 Electron 运行时识别**——`process.versions.electron`，因为上游明确「`DSH_DESKTOP_NODE_EXECUTABLE`
-> 仅为包安装注入」；+5 断言 / 231 用例，单元与 e2e 两条路径都做了变异验证，另附一批文档与仓库卫生修正）。
-> **`0.5.8`（2026-09-28，上一版 latest）= issue #17 的三族子串选择器退场**：`[class*='panel']` 与 `[role='tooltip']`
-> 从 compat 的三条规则里移除，`[class*='card']` 收窄到 `[data-composer-card]`（离线扫描 `0.1.7-rc.2` 全套客户端包
-> 957 个文件里的 **20 个 `*_card` 类名**：18 个自绘 `background` ⇒ blur 被自己的底色盖住、我们的填充等于替换设计 token；
-> 2 个无任何 `background` 声明 ⇒ 规则是唯一把它们画出来的东西，正是报告人的灰纹与孤线）。**未采纳**「加 `compatExclude`
-> 配置项」（真正贵的不是配置面：两套 settings schema 出自同一张 `catppuccinSchemaFields()`，加字段是**一次**编辑，
-> 成本落在 `stateToMutateOps` / `settingsSectionsEqual` / `sanitizeState` / Host schema / 设置行 UI 这几处；贵在
-> **排除语义**——2026-10-27 实测：`!important + initial` 式排除会把宿主自己的底色一起抹成透明，`@layer` 式排除会让
-> 材质在所有宿主声明过 `background` 的地方集体失效，两者都做不到「回到宿主原值」，只能新开一条按元素重算/注入的通道）
-> 与「行级尺寸豁免」（纯 CSS 没有高度判据；改走运行时等于在幂等 stamper 里每帧强制布局）。真机 e2e 在 `0.1.7-rc.2` 上
-> **19/19**。顺带在**上游 + 本插件范围内**查明没有「通用自定义 CSS」入口（两版本全套包 + 前端 bundle + profile patch
-> 全 0 命中；⚠️ **范围只到这里**，别读成「这台机器上没有」，见下条），README 因此改用「只读取证脚本 + 外部注入 + 提 issue」三步。
+> ⚠️ **仍未做**：#40 的 Latte 像素复验（带子上下沿 20px 采样、滚动中途下沿是否还有硬切）与 4 风味 × 光斑
+> 0/200% 同色采样；#39 的四风味全矩阵 tooltip 扫描（只跑了 Latte + Mocha 两态）；#37 的像素前后截图；
+> macOS / Linux 壳全部未验。
+>
+> 📚 **更早的版本流水（0.5.6 → 0.7.4，约 30 KB）已搬到 [`docs/release-history.md`](docs/release-history.md)**，
+> 那里按时间倒序记着每版的 Publish run id / CI run id / 测试条数 / 当时的遗留项。
+> 搬它的原因：那一大块曾把本文件顶到 115.6 KB，**超出 65,536 字节的注入预算**，被截断的恰好是下面
+> 「下次发版 SOP 步骤 1–4」「故障排查」「其它项目约定」「与报告人协作」这些干活要用的小节。
+> **规矩**：新记录写在这里的当前基线；只有被顶替的旧基线才搬去 `docs/release-history.md`。
+
+#### 两条埋在流水里、仍然有效的规则
+
+> 它们原先夹在发版历史中间（已随流水迁走），这里保留**当前仍然成立**的部分。
+
 > ⚠️ **2026-11-06（issue #38）补：上面那张「加字段要动的清单」现在是 5 处**，漏的第 5 处是
 > **采纳文档时的缓存写回**（`src/client/index.ts` 的 `writeLocalSection`）。漏它的后果不是「设置不生效」，而是
 > **双 origin 的写回死循环**：文档被采纳却不进缓存 ⇒ 每次发布都判定「本地 ≠ 文档」⇒ 把自己的旧值推回去，
@@ -666,8 +299,7 @@ Plugins 页每个 bundle 卡片的图标来自 **Host 读取的包元数据**，
 > **第三方插件可以自带**：`dsh-better-sidebar@0.21.1` 就有 `customCss` 配置项，gate 在它自己的 `titleBarScheme === 'custom'` 上
 > （`const customCss = scheme === "custom" ? snapshot.prefs.customCss : ""`），以 `data-dsh-custom-css` 注入，写在 profile patch 里该插件条目的
 > `config:` 下。当时我们在 issue 里据此断言「你们本地的 `customCss` 应该是自制的」是**错的**（已由报告人纠正）。
-> **`0.5.7` 在此之上加了 issue #16**：compat 模式不再给 DSH 原生右侧栏的**布局壳**加模糊——`[class*='panel']` 的子串匹配命中 `P3OORG_panel` / `P3OORG_panelBody`（透明布局壳：`absolute + pointer-events:none`、无 `background`，关闭右栏后仍留在 DOM，blur 于是继续绘制成右缘约 300×518 的磨砂残带）；改为排除该容器**整棵子树**（按 `data-sidebar-right-panel`）并用 `data-sidebar-right-open` 回填展开态 ⇒ 打开观感不变。真机 e2e 在 `0.1.7-rc.2` 上 **19/19**（含同页 A/B），影响面审计的差集正好是那两个容器、反向为 **0**。同批还修了 e2e harness 三处会产**假绿**的坑（向导步骤切换脱离 `role=dialog` 且残留 `_mask_*` 吃点击、mode 与总开关的点击静默不生效、浏览器 fallback 到系统 Chrome + `--no-proxy-server`）。
-> 上一版 `0.5.6`（2026-09-24 发布：**issue #15 —— DSH 0.1.7 的 settings seam 双通道适配**：客户端 `inject` 去掉 `settingsScope` 硬依赖、两个 seam 各一次软注入由 `DurableScope` 适配、Host 新增 volatile `Config` 并保留 `installSection` 分支、`.volatile()` 加 schemastery 3.18 能力守卫、迁移延迟重试；+23 断言 / 215 用例全绿。**已在本机真机验证通过**——维护者把 DSH Desktop 升到 DSH `0.1.7-rc.1` 后，用该运行时启动 `web` profile 逐项过关（无 pending / 四条设置行 / 点 Mocha 后 patch 落盘 / 重启后从文档 hydrate 回 Mocha），过程与结论见 `docs/issue-15-settings-seam-0.1.7.md` §0.1）；同批还修了两处只在这一批之后才暴露的缺陷——真机跑出来的 `scheduleLegacyMigration` 并发竞态（三次机会之间只挡了 `settled`，第二个尝试在第一个写提交前读到同一 revision，撞栅栏后被记成 `legacy state migration failed`，而迁移其实成功了）与 `web-platform.ts` 平台模块表的漂移，两者都有断言钉住（去掉守卫即变红）。`beta` = **`0.5.6-beta.2`**（0.5.6 的最后一个预发布，内容为其真子集）。上一版 beta.1（2026-09-23）是上游 0.1.7 适配复核（带 alpha 的静态色不再被抹成实心、菜单半透明只在宿主声明 `--dsw-menu-backdrop-filter` 时启用、新增的 `--dsw-alias-link` 暗色达到 AA、文档预览浅色标签不再糊在深底、右侧栏玻璃钩子改指 `data-sidebar-right-panel`；+15 条断言 / 191 用例，5 条经变异验证会红）。beta.0（2026-09-22）是审计 F1~F9 那批修复（跨窗口旋钮同步、读侧陈旧写保护补真、预设组键盘可达、跨窗口关闭风味落地、草稿行 key、重试通道、override 垃圾键收敛等），**它已在两个本地 profile 上装过（`web` 与 `desktop` 均为 `0.5.6-beta.0`**，desktop 用 `~/.dsh/profiles/node_modules/pnpm` 的 11.8.0 装，pnpm 会自动把该版本加进 `minimumReleaseAgeExclude`）；**beta.1 未实测**（beta.2 与 `0.5.6` 已在真机实测通过）。（当时的版本判断是「修复走 `0.5.x`，新特性走 `0.6.0`」——**已被 2026-11-04 的版本号规则取代**，见 §0；预发布仍用 `-beta.n` 后缀。）发版前先在 CHANGELOG.md 的 `## [Unreleased]` 节写好条目、发版时落成 `## [<version>] - <日期>`（publish.yml 校验正式版必须已有对应条目；该节缺失时 `pnpm changelog:gen -- --write` 会自动补建；**预发布按仓库惯例留在 `[Unreleased]` 里，只把该链路的比较基线指到新 tag**）。发布后顺手把这句话的版本号改掉——它已经落后过两次（还写着 0.5.1 时已经发到 0.5.2/0.5.3，写 0.5.3 时已经发到 0.5.4）。
+
 
 ### 1. 升版本 + 本地验证
 1. 编辑 `package.json` 的 `version`（连同本次要发布的代码改动）
@@ -795,44 +427,3 @@ git push origin main --tags   # publish.yml 监听 v* tag 推送
   反向也要防：若有人为了「修」它把卡的 `z-index` 往上调，卡会盖住侧栏（9）与顶栏（8）；往下调 / 删
   `isolation`，`z-index:-1` 的材质面直接沉到转录层下（#41 §3.3 实测）。护栏在
   `tests/glass-css.spec.ts` 的 `composer stacking trap (issue #41)`。
-
-## 本机测量资产（真页 A/B 与面积账）
-
-### 真机验证某个具体 DSH 版本（2026-09-24 打通，issue #15 用过）
-
-社区桌面壳（`D:\PROGRAM\DSH`）**不自带 DSH**：它按版本把运行时下到
-`%APPDATA%\DSH\data\versions\<ver>\node_modules\@deepseek-ai\`（该目录**自带整套 0.1.7 包 + schemastery 3.18.4**），
-`%APPDATA%\DSH\data\config.json` 的 `versions` 列出已装版本。所以「验证 0.1.7」不需要动全局 CLI（那里还是 0.1.5-rc.2）：
-
-```bash
-V="C:/Users/<you>/AppData/Roaming/DSH/data/versions/0.1.7-rc.1/node_modules/@deepseek-ai/dsh/lib/bin.js"
-node "$V" --version                                              # 0.1.7-rc.1
-node "$V" plugin --profile web add @nonamelego/dsh-catppuccin@beta
-node "$V" --profile web --no-open --port 19411                   # 前台跑，token 在 stdout 的 URL 里
-```
-
-- **host 侧**：插件 host 半区日志只走 stdout（`console.info/warn`），直接在启动日志里 grep。
-- **client 侧**（`pending (waiting for service: …)` 这类）**只在浏览器控制台**，stdout 看不到 ⇒ 必须起页面。
-- 起页面：Playwright + **系统 Chrome**（`C:/Program Files/Google/Chrome/Application/chrome.exe`，无需下载浏览器），
-  `NODE_PATH="$APPDATA/npm/node_modules/@playwright/cli/node_modules"`，**必须加 `args:['--no-proxy-server']`**
-  ——本机沙箱有 `HTTP_PROXY=127.0.0.1:1793`，localhost 请求会被代理吃掉（报 502/连接被拒）。
-- ⚠️ **别用 `(node ... &)` 起宿主**：Bash 调用结束时进程会被清掉，日志为空。要长期存活就用后台任务方式起（前台 node 包在后台任务里）。
-- 落盘位置（0.1.7 新 seam）＝ `$DSH_HOME/profiles/<profile>/cordis.patch.yml` 里该条目的 `config:`
-  ——改一个旋钮后 `grep -A13 'id: dsh-catppuccin'` 就能确认写通。
-
-- **官方桌面壳也能直接驱动（2026-10-21 打通，⑤ / #29 的真机测量就是这么做出来的）**：
-  `env -u ELECTRON_RUN_AS_NODE -u NODE_OPTIONS "D:/PROGRAM/DeepSeek Harness/DeepSeek Harness.exe" --remote-debugging-port=9222`
-  ⇒ `curl --noproxy '*' http://127.0.0.1:9222/json/list` 拿到 `dsh-app://app/` 的 `webSocketDebuggerUrl`，
-  再用 `Runtime.evaluate` 在真页面里跑探针。⚠️ **坑**：agent shell 常带着 `ELECTRON_RUN_AS_NODE=1`
-  （WorkBuddy 自己的 Electron 运行时会把该变量传下去），不清掉 exe 会被当 node 跑，报
-  `bad option: --remote-debugging-port` 并立即退出 —— `docs/issue-24-switch-flicker.md` 曾据此误判
-  「壳从工具上下文拉不起来」。现成资产：`.debug/frame-audit/cdp-run.cjs`（Node 22 内置 fetch + WebSocket，
-  无依赖，用法 `node cdp-run.cjs <探针.js>`）+ `probe-header-width.js` / `probe-drag-recompute.js`。
-  桌面壳的 `desktop` profile 已 `link:` 本仓库 ⇒ 改完 `pnpm build` 重启壳即生效，不需要改 `cordis.patch.yml`。
-
-- **配置真源**（版本相关，issue #15 起）：**≤ 0.1.6-alpha.2** 是 `~/.dsh/settings.yaml` 的 `catppuccin:` 段（插件 `installSection` 注册的命名空间）；**≥ 0.1.7-alpha.1** 改成 profile patch `$DSH_HOME/profiles/<profile>/cordis.patch.yml` 里 `dsh-catppuccin` 条目的 `config:`，即插件 volatile `Config` 表单，Client 用 `ctx.configForms.get('dsh-catppuccin')` 读写——表单 ns **就是 profile 条目 id**，与 `cordis.patch.yml` 的 insert id 是硬契约（`CATPPUCCIN_ENTRY_ID`，有断言钉住）。两套 seam 由 `src/client/state-sync.ts` 的通道适配层同时支持，**任何一侧都不能写进硬依赖 `inject`**（写进去会在另一侧永久 pending，这就是 #15 的现象）。`~/.dsh/catppuccin-state.json` 自 0.5.0 起只是**一次性迁移源、此后不再跟踪**（2026-09-24 复核：该文件与 `settings.yaml.imported` 的 `glass.brightness` **都是 `50`**，与 `DEFAULT_GLASS.brightness` 一致——早先记的「真值 100」自 9-21 起已不成立；引用旧文件仍会误导，因为它不含 `updateChannel` / `shikiStyle` 等后加字段）——引用旧文件会把玻璃参数写错。方案与实测判定见 `docs/issue-15-settings-seam-0.1.7.md`。
-- **起 GUI**：`node <npm>/node_modules/@deepseek-ai/dsh/lib/bin.js web --no-open`（**token 在 `dsh web` 的 stdout**——`%TEMP%\dsh-web.log` 会过期，引用它会让浏览器/探针打开一个 401 空白页；`dsh web` 默认会弹浏览器，加 `--no-open`）。
-- **探针目录**（**未入库**；原在 `D:\Vibe-Coding\.cache\glass-blur-probes\`，**2026-09-24 复核：已随缓存清理丢失**，需要再做测量时按下列用途重建）：`area.cjs`（面积账：4px 栅格取**可见面积并集** + compat 选择器模拟）、`uniform.cjs`（判定「填充变了」还是「文字重栅格化」）、`diag2.cjs`（稳定性 / 合成栈 / 注入是否生效）、`bubble.cjs`、`real.cjs`、`probe12.cjs`、`probe-ground.cjs`、`gpuverify.cjs`（负结果）。入库的同类证据只剩 `.debug/compat-probe.mjs`（交叉版本 seam 探针，8 组判定）与 `.debug/probe-017.cjs`（真机 0.1.7 探针）。
-- **跑法**：`NODE_PATH="$APPDATA/npm/node_modules/@playwright/cli/node_modules" node <x>.cjs <token>`——必须 `.cjs` / `require`（`NODE_PATH` 只对 CJS 生效），Chromium 显式给 `executablePath = %LOCALAPPDATA%\ms-playwright\chromium-1228\chrome-win64\chrome.exe`。
-- **三条硬要求**：① **噪声底线先收敛**（轮询到两张连续截图完全一致再测；首轮 UNSTABLE 时的数字不可引用，本轮首轮 2.79% 就这么来的）；② **A/B 双向显式注入**并核对 `getComputedStyle` 实际值（本机装的可能还是旧版，只注入一侧等于测空气）；③ **控制项必须 DIFFERS**（把地面换成高对比条纹，差异必须巨大），否则全零的 A/B 什么都没证明。
-- **已知无效方向，别再花时间**：**「占用率」不能靠 trace 的时间自证**——headful + CDP trace（`devtools.timeline,cc,gpu`）在 6s 滚动负载下 blur 开/关的 composite 时间差落在噪声里（3178 vs 3254 ms，同配置漂移 50 ms），负载已把合成管线压满；报告人测的占用率在本机不可复现。（另：`Tracing.start` 后必须 `Tracing.end`，否则 `tracingComplete` 不触发、下一次 start 会报 "already been started"。）
