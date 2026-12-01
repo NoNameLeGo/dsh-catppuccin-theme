@@ -43,9 +43,28 @@
      composer). `card` is the main panes, `raised` the small controls that
      must read a touch more opaque than the sheet under them, `hover` the
      answered state. */
-  --dsh-glass-card: color-mix(in srgb, var(--dsw-alias-bg-layer-1) calc(52% * var(--dsh-glass-frost, 1)), transparent);
-  --dsh-glass-card-raised: color-mix(in srgb, var(--dsw-alias-bg-layer-1) calc(64% * var(--dsh-glass-frost, 1)), transparent);
-  --dsh-glass-card-hover: color-mix(in srgb, var(--dsw-alias-bg-layer-1) calc(76% * var(--dsh-glass-frost, 1)), transparent);
+  /* Issue #45 (2026-12-01): the LIGHT scheme tints the sheet toward the
+     wash's own white end before the frost alpha is applied. Reason: on Latte
+     `--dsw-alias-bg-layer-1` === `--dsw-alias-bg-base` (`palettes.ts` maps
+     both to `--dsw-static-neutral-bluish-00`), so the old fill composited to
+     the page ground at EVERY alpha — measured on the live shell 0.2.2-rc.5,
+     composer card interior rgb(235,236,240) vs ground rgb(233,235,239) =
+     ΔRGB ≤ 2 at the default frost 20. What was left of the card was its rim
+     (1px, Δ47) and its drop shadow (Δ17 under the card), which reads as "two
+     stray horizontal lines" around the input (the reporter's #45).
+     The tint is a MEDIUM change only (mix target = the light wash's `#fff`,
+     already in this scheme's vocabulary), not a palette departure: the dark
+     flavours keep their own layer step (`bg-layer-1` sits 2 steps above
+     `bg-base`) and set the tint back to the bare token below.
+     ⚠️ Ceiling, measured: at frost 20 the alpha is 20.8%, so even a 100%
+     white tint can only lift the sheet to Δ+5 over the ground — this token
+     makes the pane's colour *honest*, it does not by itself make the card
+     read as a plate. That needs the rim/shadow weights too (see the
+     issue-45 notes on `--dsh-glass-rim-strong` / `--dsh-glass-input-shadow`). */
+  --dsh-glass-card-tint: color-mix(in srgb, var(--dsw-alias-bg-layer-1), #ffffff 55%);
+  --dsh-glass-card: color-mix(in srgb, var(--dsh-glass-card-tint) calc(52% * var(--dsh-glass-frost, 1)), transparent);
+  --dsh-glass-card-raised: color-mix(in srgb, var(--dsh-glass-card-tint) calc(64% * var(--dsh-glass-frost, 1)), transparent);
+  --dsh-glass-card-hover: color-mix(in srgb, var(--dsh-glass-card-tint) calc(76% * var(--dsh-glass-frost, 1)), transparent);
   /* Issue #41 material half: the alpha the HOST's own menu-surface token uses
      (`palettes.ts`: `--dsw-menu-surface-fill` = `--dsw-alias-bg-layer-3` at 58%
      light / 45% dark). Written out here because a custom property cannot
@@ -61,10 +80,19 @@
      with a fill all but identical to it, so 18% measures as an invisible boundary
      there (rim ≈ rgb(210,212,220) on the rgb(239,241,245) Latte ground,
      ΔRGB ≤ 31 at 1x — issue #22 follow-up, 2026-10-11 CDP evidence).
-     30% measures ΔRGB ≈ 52 and still stays below the label text colour. */
+     30% measures ΔRGB ≈ 52 and still stays below the label text colour.
+     Issue #45 (2026-12-01): the LIGHT scheme steps back down to 20%
+     (measured Δ≈31 live on 0.2.2-rc.5) because the 30% hairline WAS the
+     "two stray lines" the reporter saw around the composer — with a fill
+     that composites to the ground (#45 note above) a 1px Δ52 edge has
+     nothing to be the edge OF. 20% sits at the stock composer's own weight
+     (stock's 0.5px `rgba(0,0,0,.1)` stroke measures Δ18-24 on the same
+     ground) and the tinted fill above supplies the rest. The dark flavours
+     keep 30%: there the sheet is a real plate (Δ+6), so the rim still has
+     something to frame. */
   --dsh-glass-rim: color-mix(in srgb, var(--dsw-alias-label-primary) 18%, transparent);
   --dsh-glass-rim-soft: color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
-  --dsh-glass-rim-strong: color-mix(in srgb, var(--dsw-alias-label-primary) 30%, transparent);
+  --dsh-glass-rim-strong: color-mix(in srgb, var(--dsw-alias-label-primary) 20%, transparent);
   /* Edge light: the glass signature — a white inner line along the top
      edge. Must be WHITE, not the label token: under a light scheme the
      label colour is dark, which turned the "highlight" into a dark seam. */
@@ -77,10 +105,18 @@
      shadow plus a wider halo, the same structure as stock's own composer
      shadow (`0 4px 16px` + `0 0 24px` at 3%), scaled up ~3x so the lift
      actually reads on the near-white Latte ground (stock's own faintness
-     still looked flat there; the default 38% drop measured invisible). */
+     still looked flat there; the default 38% drop measured invisible).
+     Issue #45 (2026-12-01): the LIGHT scheme pulls both layers back to
+     45% / 50% (composited 5.5% / 6.1% black instead of 7.9% / 9.7%).
+     Reason: that wide 24px halo paints a ~774×34px band under the card on
+     the Latte ground — measured Δ17 darker than the ground 10px below the
+     card — i.e. the second of the reporter's two "浅带". Stock's own
+     composer shadow sits at 3% / 3%, and the tinted fill now carries the
+     separation the extra weight was compensating for. The dark flavours
+     keep 65% / 80% (deep ground: the halo reads as lift, not as a band). */
   --dsh-glass-input-shadow:
-    0 1px 2px color-mix(in srgb, var(--dsw-alias-bg-mask-2) 65%, transparent),
-    0 8px 24px color-mix(in srgb, var(--dsw-alias-bg-mask-2) 80%, transparent);
+    0 1px 2px color-mix(in srgb, var(--dsw-alias-bg-mask-2) 45%, transparent),
+    0 8px 24px color-mix(in srgb, var(--dsw-alias-bg-mask-2) 50%, transparent);
   /* Ground ambience (issue #25). The card fill above is layer-1 @ α over
      bg-base — ΔRGB ≤ 2/255 on the dark flavours at the default frost and
      EXACTLY 0 on Latte (layer-1 === bg-base there), so over the former
@@ -117,18 +153,25 @@
      of edge light, and a deep neutral drop for separation from the
      backdrop. */
   --dsh-glass-rim: color-mix(in srgb, var(--dsw-alias-label-primary) 24%, transparent);
+  /* Issue #45: the dark flavours need no tint — `bg-layer-1` already sits a
+     step above `bg-base` (Mocha #181825 over #11111b, measured ΔRGB +6 on the
+     card interior), so the sheet is a real plate there. Pinning the tint back
+     to the bare token keeps the dark output byte-identical to 0.7.6. */
+  --dsh-glass-card-tint: var(--dsw-alias-bg-layer-1);
   /* Issue #41 material half: the dark half of the stock menu-surface alpha
      (see the light value and the comment there). */
   --dsh-glass-menu-fill-base: 45%;
   --dsh-glass-rim-soft: color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent);
-  /* Same 30% as the light block on purpose: the same alpha reads WEAKER on
-     a dark ground, so the dark step must never go below the light one
-     (issue #22 follow-up — micro-adjust within 28~32% only with CDP
-     evidence). */
+  /* Issue #45: the dark step stays at the shipped 30% while the light block
+     dropped to 20% — the same alpha reads WEAKER on a dark ground, and here
+     the sheet is a real plate (fill Δ+6), so the rim still has something to
+     frame. Still never below the light value (test-pinned); micro-adjust
+     within 28~32% only with CDP evidence (issue #22 follow-up). */
   --dsh-glass-rim-strong: color-mix(in srgb, var(--dsw-alias-label-primary) 30%, transparent);
   --dsh-glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --dsh-glass-drop: 0 10px 32px rgba(2, 6, 14, 0.45);
-  /* Same input-surface lift as the light block (issue #22 follow-up №3). */
+  /* The shipped two-layer lift, unchanged: the dark ground swallows the wide
+     halo, so it reads as lift rather than the light scheme's band (#45). */
   --dsh-glass-input-shadow:
     0 1px 2px color-mix(in srgb, var(--dsw-alias-bg-mask-2) 65%, transparent),
     0 8px 24px color-mix(in srgb, var(--dsw-alias-bg-mask-2) 80%, transparent);

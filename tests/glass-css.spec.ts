@@ -887,6 +887,83 @@ describe('main input surface rim (issue #22 follow-up)', () => {
   })
 })
 
+describe('composer card on the LIGHT scheme (issue #45, 2026-12-01)', () => {
+  // The report: "输入框上下方出现两条横向细线/浅带" on the live shell
+  // (0.2.2-rc.5 + 0.7.6-beta.0, Latte, mica, default frost 20). Measured on a
+  // throwaway DSH_HOME against the same host build, the card was:
+  //   fill  rgb(235,236,240) vs ground rgb(233,235,239)  → ΔRGB ≤ 2 (invisible)
+  //   rim   1px Δ≈47  (30% label-primary)
+  //   under 10px below the card Δ≈17 darker (the 24px 80% halo)
+  // Root cause: on Latte `--dsw-alias-bg-layer-1` === `--dsw-alias-bg-base`
+  // (`palettes.ts` maps both to `--dsw-static-neutral-bluish-00`), so the fill
+  // composites to the page ground at EVERY alpha — the frost knob cannot fix
+  // it, because only the alpha moves while the colour stays the ground's.
+  // What was left of the card was a rim and a shadow, i.e. two stray lines.
+  //
+  // The fix is light-scheme-only on purpose: the dark flavours carry a real
+  // layer step (Mocha #181825 over #11111b, Δ+6 fill), so their sheet is a
+  // plate and their 30% rim / 65-80% lift still frame it. Every guard below
+  // exists because drifting either way is silent:
+  //  - a tint back to the bare token → the light card returns to Δ+2;
+  //  - a dark block that stops re-declaring the rim/lift → the dark card
+  //    silently thins too.
+  const body = (selector: string) => rules.find((rule) => rule.selector === selector)
+  const lightBody = body('[data-dsh-glass] body')
+  const darkBody = body('[data-dsh-glass] body[data-ds-dark-theme]')
+  const pct = (decls: string | undefined, name: string): number | undefined => {
+    const value = decls === undefined ? undefined : declOf(decls, name)
+    return value === undefined ? undefined : Number(/(\d+)%/.exec(value)?.[1])
+  }
+
+  it('tints the light sheet toward the wash white before the frost alpha', () => {
+    const tint = declOf(lightBody!.decls, '--dsh-glass-card-tint')
+    expect(tint, 'the light scheme lost its sheet tint (issue #45 regression)').toBeDefined()
+    // Mix target = the SAME #fff the light wash already uses (issue #25), so
+    // this stays a material step, not a new palette colour.
+    expect(tint!, 'the tint must mix toward the wash white').toContain('#ffffff')
+    expect(tint!, 'the tint must start from the theme token, not a literal').toContain(
+      'var(--dsw-alias-bg-layer-1)',
+    )
+    for (const token of ['--dsh-glass-card', '--dsh-glass-card-raised', '--dsh-glass-card-hover']) {
+      expect(declOf(lightBody!.decls, token), `${token} stopped riding the tint`).toContain(
+        'var(--dsh-glass-card-tint)',
+      )
+      // ... and the frost alpha still rides the token, not a baked number.
+      expect(declOf(lightBody!.decls, token), `${token} lost the frost knob`).toContain(
+        'var(--dsh-glass-frost',
+      )
+    }
+  })
+
+  it('never paints the tint itself — it carries no alpha', () => {
+    // The tint is an opaque colour; as a `background` it would be a solid slab,
+    // which is the opposite of the glass contract (#4 in AGENTS.md).
+    const offenders = rules.filter(
+      (rule) => /background[^;]*var\(--dsh-glass-card-tint\)/.test(rule.decls),
+    )
+    expect(offenders.map((rule) => rule.selector)).toEqual([])
+  })
+
+  it('pins the tint back on the dark flavours (their sheet is a real plate)', () => {
+    expect(declOf(darkBody!.decls, '--dsh-glass-card-tint')).toBe('var(--dsw-alias-bg-layer-1)')
+  })
+
+  it('steps the light rim back to 20% while the dark step keeps 30%', () => {
+    expect(pct(lightBody!.decls, '--dsh-glass-rim-strong'), 'the light rim is back on the heavy step').toBe(20)
+    expect(pct(darkBody!.decls, '--dsh-glass-rim-strong'), 'the dark block stopped re-declaring its rim').toBe(30)
+  })
+
+  it('softens the light lift to 45/50 while the dark block keeps 65/80', () => {
+    const alphas = (decls: string | undefined): string[] =>
+      (declOf(decls ?? '', '--dsh-glass-input-shadow') ?? '').match(/\d+%/g) ?? []
+    expect(alphas(lightBody!.decls), 'the light composer lift went back to the dark weights').toEqual([
+      '45%',
+      '50%',
+    ])
+    expect(alphas(darkBody!.decls), 'the dark block stopped re-declaring its lift').toEqual(['65%', '80%'])
+  })
+})
+
 describe('backdrop-root hygiene: the trigger-palette host stays filter-free (issue #19)', () => {
   // Why this is a hard rule and not a taste call.
   //
