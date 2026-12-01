@@ -385,6 +385,13 @@ git push origin main --tags   # publish.yml 监听 v* tag 推送
 ## 其它项目约定
 - **文档里引用代码位置一律用符号名，不写字面行号**（写 `export const name` / `GLASS_PRESETS` / 断言名 / token 名，不写 `index.ts:54`）。行号写完当天就开始腐坏——2026-10-09 体检时 `AGENTS.md` 两处行号已分别漂了 3 行与 58 行。`docs/` 下的历史档（`code-audit-*` / `issue-*` / `locale-review`）已在开头统一标注「行号为写作当时快照」，活文档（本文件 / README）请直接写符号名。
 - 提交信息用中文 conventional 风格：`feat(...)` / `fix(...)` / `chore(release): ...` 等。
+- **提交身份（强制，2026-12-01 起）**：**本地提交必须用 GitHub noreply 邮箱，禁止真实邮箱**。本机已设，换机器 / 新 clone 先设这两条：
+      git config user.name  "NoNameLeGo"
+      git config user.email "128235330+NoNameLeGo@users.noreply.github.com"
+  提交前自查 `git log -1 --format='%an <%ae>'`（应是 `NoNameLeGo <128235330+NoNameLeGo@…>`）；一旦看到 `@qq.com`：只有 HEAD 一条用 `git commit --amend --reset-author`，已提交未推送的多条用 `git rebase origin/main --exec 'git commit --amend --no-edit --reset-author'`。不要用 `--author=` 覆盖成真实邮箱，全局 `~/.gitconfig` 也要写 noreply（本机已是），别只靠本仓 config。
+- **别人的身份不要动**：`aurasuisui` / `147332724+aurasuisui` 那几条是 PR 作者（#34 / #40 / #42 / #43），不是笔误；合并 / rebase / cherry-pick 时保留原作者，别手改。
+- **历史里的 `nonamelego@qq.com`（325 条）已经公开**：**不要为了「顺手清理」自行重写历史 + force push** —— 会打断别人的 clone/fork，且属于对外动作，先问维护者。参照系：网页端合并产生的那 2 条本来就是 noreply，说明账号的「邮箱隐私」是开着的，漏的只有**本地提交**这一处。
+- **隐私红线**：提交与文档里不写本机绝对路径 / 用户名（写 `<workspace>` / `%USERPROFILE%`）、不写 token / key / cookie / 抓包原文；截图与日志先脱敏再入库。
 - **CHANGELOG 双语**：希望 changelog 条目附带英文摘要时，在 commit 正文里写一行 `EN: <英文摘要>`（大小写不敏感）；`pnpm changelog:gen` 会自动把它渲染为 `- **中文标题**（EN: 英文）`。没有 `EN:` 行的 commit 只输出中文——双语是可选增强，不强制每条都要写英文。
 - 玻璃质感（玻璃拟态）皮肤代码在 `src/client/glass/`；主题调色板由 `pnpm gen:palettes` 生成（`scripts/generate-palettes.mjs`）。
 - dsh-TUI 主题文件在 `themes/`（四个风味各一个 `~/.dsh-tui/themes/` 用 JSON），由 `pnpm gen:themes` 生成（`scripts/generate-tui-themes.mjs`，读同一份官方色板缓存）；改键映射后重跑并核对 dsh-TUI `src/theme.ts` 的 Theme 键。
