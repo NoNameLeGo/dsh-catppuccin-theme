@@ -187,13 +187,17 @@
 > 同批新增设置项 **卡内浮层实度** `glass.cardOverlay`（30–180%，100 = 宿主 alpha，因为模糊只有开/关两档，
 > 填充才是连续轴）。**测试 457 全绿**（24 文件）；真机已验（官方壳 `0.2.2-rc.3` / mica / DPR 1.5）。
 >
-> **`beta` = `0.7.6-beta.0`**（2026-11-18；tag `v0.7.6-beta.0` → Publish run `44330435967` success、
-> CI `44330436018` 绿）= **上游 `dsh-market#1237`（PR #1246，1.73.21）的吸顶行**：对方给出
-> `var(--dshm-sticky-bg, …)` / `var(--dshm-stuck-bg, …)` 两个未声明变量，本皮肤让**静止态交还地面**、
-> **吸顶态画地面场本身**（逐字复制 body 的三层声明 + 行上 `background-attachment: fixed` 做视口锚定），
-> 不碰 hashed 类名、不加 blur、不动 `--dsw-alias-bg-base`。float only。取证见
-> `docs/issue-gh-1237-market-sticky-rows.md`。**该条目仍在 CHANGELOG 的 `[Unreleased]` 里**（预发布惯例：
-> 不单独落版本节，转正时再落）。
+> **`beta` = `0.7.6-beta.1`**（2026-12-02；tag `v0.7.6-beta.1` → Publish run `46877286584` success、
+> CI `46877286030` 绿）= **issue #45 的「浅色输入卡只剩两条横线」**：Latte 的 `--dsw-alias-bg-layer-1`
+> 与 `bg-base` 是同一个 token ⇒ 玻璃卡填充（`bg-layer-1 × 52% × frost/50`，默认 α 20.8%）等于没有填充，
+> 剩下能看见的只有 1px 发线（Δ42~47）与卡下 24px 阴影（−9）。修法是**浅色 only 三处 token**：新增
+> `--dsh-glass-card-tint` 朝 wash 白混 55%、`rim-strong` 30%→**20%**、`input-shadow` 65/80→**45/50**
+> （深色块三个 token 全部重声明、钉回裸 `layer-1`，暗色逐值不变）。护栏 = `tests/glass-css.spec.ts` 的
+> `composer card on the LIGHT scheme (issue #45)`（5 条，3 变异各自变红）；**462 全绿**（24 文件）。
+> 同批带上 `0.7.6-beta.0` 的**上游 `dsh-market#1237` 吸顶行**（静止态交还地面、吸顶态画地面场本身，
+> float only，见 `docs/issue-gh-1237-market-sticky-rows.md`）。两条都仍在 CHANGELOG 的 `[Unreleased]` 里
+> （预发布惯例：不单独落版本节，转正 `0.7.6` 时再落）。⚠️ #45 的实测全在 web 壳，**桌面壳 + mica 未验**；
+> 报告人的风味未知，现象 2（关会话后玻璃消失）未复现，已在 issue 征询。
 >
 > ⚠️ **仍未做**：#40 的 Latte 像素复验（带子上下沿 20px 采样、滚动中途下沿是否还有硬切）与 4 风味 × 光斑
 > 0/200% 同色采样；#39 的四风味全矩阵 tooltip 扫描（只跑了 Latte + Mocha 两态）；#37 的像素前后截图；
