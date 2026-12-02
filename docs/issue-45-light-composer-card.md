@@ -4,7 +4,7 @@
 环境：插件 `0.7.6-beta.0` + 官方桌面壳 `0.2.2-rc.5`（Windows 11）、玻璃开、**mica**（默认）
 本轮复现：临时 `DSH_HOME` + 宿主 `0.2.2-rc.5`（npm 直装，`D:/AI-Temp/DSH/runtime022`）+ 本仓库 `link:`，
 web 壳 + Chromium 1440×900（真样式表、真 React DOM），Latte / Mocha 各跑一遍。
-修复版本：**未发版**（`[Unreleased]`）。
+修复版本：**`0.7.6-beta.1`**（2026-12-02 预发布；`[Unreleased]` 条目沿用，转正 `0.7.6` 时落版本节）。
 
 ## 症状
 
