@@ -133,7 +133,8 @@
 | 判「这个插件是哪个壳」 | 同上的壳判别表：`DSH_DESKTOP_NODE_EXECUTABLE` / `desktopProfiles` / `process.versions.electron` 三信号，**社区信号先判**，剩下的 Electron 运行时就当官方 |
 | 往 `package.json` 加 `icon` 或往 `files` 加东西 | **插件卡片图标契约** —— 相对路径 + 扩展名白名单 + ≤256 KiB + 必须进 `files`；渲染是 48×48 圆角框内 36×36 `contain` |
 | 动 `plugins.bundle.config` 插槽或插件详情页 | **插件详情页的设置区** —— key 是 **npm 包名**不是条目 id；`whileServed` gate；`autoGenerate` 是惰性的（去掉 `configure({auto:false})` 不会长出表单） |
-| 上游发版后复算商城兼容窗口 | **DSH STORE 上架状态与契约** —— 自动批准对本插件结构性不可达；窗口 = 除 `next` 外最高 target 及其下两版；声明写在 `dsh.compatibility`，**绝不能**用 `peerDependencies` |
+| 上游发版后复算商城兼容窗口 | **DSH STORE 上架状态与契约** —— 自动批准对本插件结构性不可达；窗口 = 除 `next` 外最高 target 及其下两版；声明写在 `dsh.compatibility`，**绝不能**用 `peerDependencies`。⚠️ **2026-12-09 维护者决定：商城不作为目标**，窗口复算不再每月跟 |
+| 怀疑「样式怎么装」的契约（自建 client bundle 时） | **插件样式安装契约**——`0.2.3-alpha.1` 起改成框架按 `meta().stylesheets` 统装；我们的老写法仍生效，等 `0.2.3` 进 `latest` 再迁 |
 
 ### 这几节里仍然不能忘的硬约束（摘要）
 
@@ -142,6 +143,9 @@
 - **`plugins.bundle.config` 的 key = npm 包名**（`@nonamelego/dsh-catppuccin`），不是 profile 条目 id `dsh-catppuccin`。
 - **设置配置真源按宿主版本分两套**：≤ `0.1.6-alpha.2` 走 `~/.dsh/settings.yaml` 的 `catppuccin:` 段；≥ `0.1.7-alpha.1` 走 profile patch `cordis.patch.yml` 的 `config:`（表单 ns = profile 条目 id = `CATPPUCCIN_ENTRY_ID`，有断言钉住）。`src/client/state-sync.ts` 同时支持两侧，**任何一侧都不能写成硬依赖 `inject`**（写进去另一侧会永久 pending，就是 issue #15 的现象）。
 - **`~/.dsh/catppuccin-state.json` 只是 0.5.0 前的一次性迁移源**，此后不再跟踪；别拿它当现状（它缺 `updateChannel` / `shikiStyle` 等后加字段）。
+- **插件样式安装契约（`0.2.3-alpha.1` 起改写）**：上游改成框架按 `meta().stylesheets` 统一安装（`data-plugin-css`
+  199 → **0** 处，loader 的 `claimStyles`/`removeOwnedStyles` 全删）。**我们的老写法仍生效**（无人清扫我们的标签、
+  loader 对无 `meta` 的注册放行、哈希 pattern 未变）⇒ **是「用旧契约」不是「坏了」，等 `0.2.3` 进 `latest` 再迁。**
 
 **测量资产**（真页 A/B 的跑法、三条硬要求、已知无效方向）见同一份文档的末尾「本机测量资产」一节：
 **噪声底线先收敛**（轮询到两张连续截图完全一致）、**A/B 双向注入并核对 `getComputedStyle`**、

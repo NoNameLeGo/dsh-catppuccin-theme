@@ -221,6 +221,37 @@ Plugins 页每个 bundle 卡片的图标来自 **Host 读取的包元数据**，
   并接受对方「高权限项目可能仍需保持 guarded」的判定。
 
 
+## 插件样式安装契约（`0.2.3-alpha.1` 起改写，2026-11-23 实测）
+
+> 只有动 `tsdown.client.ts` / `web-platform.ts` / 自建 client bundle 时才需要读这一节。
+
+上游把「客户端插件的样式怎么进页面」从**插件自己注入 `<style>`** 换成了**框架按 `meta().stylesheets` 统一安装**。
+判据（全量客户端代码，rc.3 vs alpha.2）：
+
+| 判据 | ≤ `0.2.2-rc.5` | ≥ `0.2.3-alpha.1` |
+|---|---|---|
+| `data-plugin-css` / `dataset.pluginCss` | **199** 处 | **0** 处 |
+| `meta().stylesheets` | 1 处 | **74** 处 |
+| loader 的 `claimStyles` / `untaggedStyles` / `removeOwnedStyles` | 有（跑完 factory 后认领新出现、无标记的 `<style>`） | **全部删除** |
+| 谁来装 | loader 认领 + 插件自注入 | `dsh-client-ui-renderer` 的 `DocumentStyles`：遍历 `activeRecords()`，只读 `record.meta().stylesheets`，创建 `style[data-plugin][data-path]` 并按依赖序 `insertBefore` 排序 |
+
+**我们的产物仍是老写法（`tag.dataset.pluginCss = tagId`），在 alpha.2 上依然生效。** 三条实测支撑：
+
+1. `DocumentStyles.refresh()` 只删 `this.records` 里**自己创建的**元素；全量 alpha.2 代码里
+   `style[data-plugin]` / `data-plugin-css` 选择器**零命中** ⇒ 没有任何清理器会扫掉我们的标签。
+2. loader 的 `register()` 对 `registration.meta === undefined` 直接放行，`stylesOf()` 返回空表，不报错不警告。
+3. CSS module 哈希算法没变（三版上游 preset 都是 `cssModules: { pattern: '[hash]_[local]' }`）——
+   我们 `ENwVOG_row` 与宿主 `wSkVaW_composerSeat` 同形。
+
+⇒ **是「能跑但用的是旧契约」，不是「坏了」。** 迁到 `meta().stylesheets` 的收益是宿主按依赖序安装 +
+卸载自动回收（我们本来就没做卸载回收，行为等同）。**等 `0.2.3` 进 `latest` 再迁，别在 alpha 上改构建产物。**
+
+⚠️ 别把「类名格式变化」读成「我们的类名变了」：上游 `0.2.3-alpha.1` 的发布说明确实写了
+「CSS Modules 类名格式变化」，但实测**哈希 pattern 未变**、我们依赖的座位类名（`composerSeat` / `sidebarCol` /
+`dock` / `tabLabel` / `bubbleWidth` / `overlayAnchor` / `searchButton` 及 `P3OORG` 家族）**逐项在位**。
+变了的是「谁来安装样式」。审计全文见 `docs/issue-0.2.2-rc.5-0.2.3-alpha.2-adaptation-audit.md` §5。
+
+
 ## 本机测量资产（真页 A/B 与面积账）
 
 ### 真机验证某个具体 DSH 版本（2026-09-24 打通，issue #15 用过）
