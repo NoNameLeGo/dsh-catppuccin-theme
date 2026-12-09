@@ -1257,14 +1257,94 @@ html[data-dsh-glass-float] [data-turn-trigger]:hover {
       color-mix(in srgb, var(--dsh-glass-ground), #000000 calc(5% * var(--dsh-glass-ambience))) 100%);
 }
 
-/* The viewport anchor lives on the row, not in the variable: a custom property
-   cannot carry `background-attachment`. `data-dshm-stuck` is upstream's own
+/* The viewport anchor stays on the row here: this value is shared by every
+   pinned row, so the anchor belongs to the row, not to the variable.
+   (A custom property CAN carry `background-attachment` when it expands inside
+   the `background` shorthand — measured 2026-12-09 on dsh-market's own rows,
+   and the discover-tab rule below uses exactly that. The note that used to sit
+   here, claiming it could not, was wrong.) `data-dshm-stuck` is upstream's own
    attribute, so this still needs no hashed class. `background-attachment:
    fixed` only changes where the gradient is sampled — it is NOT one of the
    containing-block makers (filter / transform / backdrop-filter), so the
    #19 / #33 / #41 hygiene is untouched. */
 [data-dsh-glass-float] [data-dsh-market-root][data-dsh-market-plugins-tab='true'] [data-dshm-stuck='true'] {
   background-attachment: fixed;
+}
+
+/* ---------- The market's OWN screens (discover tab): the third sticky surface
+   (dsh-market 1.86.1, measured 2026-12-09).
+
+   The market's root carries three attributes that are mutually exclusive per
+   surface (its root JSX): `data-dsh-market-plugins-tab` only when
+   `surface === 'plugins'`, `data-dsh-market-fullscreen` only when
+   `tab === 'themes' && themesFullscreen`. So the discover tab never matches the
+   rule above — and there `.nUhMVa_stickyHead` IS `position: sticky; top: -1px`,
+   paints `var(--dshm-sticky-bg, var(--dsw-alias-bg-base))`, and carries **no**
+   `data-dshm-stuck` (upstream marks only the plugin tab's rows). Measured: the
+   row is 98px tall and its background equals `--dsw-alias-bg-base` exactly;
+   at the default ground that is Δ 1–2/255 (why nobody reported it), but with
+   光斑 200% it is mean Δ 34.25 / max 54 across the whole 94,080 px row — the
+   #40 白板 again, this time on the market's landing screen.
+
+   The two-state answer above is unavailable here (no stuck swap to key on), so
+   we paint the FIELD instead of a colour (#40 v2): the identical three layers,
+   each carrying `fixed`. A custom property CAN carry the viewport anchor —
+   inside the `background` shorthand `fixed` is part of the layer syntax, and
+   upstream's rule is `background: var(--dshm-sticky-bg, …)`, so the value lands
+   as `background-attachment: fixed`. (The repo used to claim a custom property
+   cannot carry `background-attachment`; that was wrong — real page: computed
+   `fixed, fixed, fixed` on the row after injection.)
+
+   A/B on the real page (Mocha, glow strength 200% / size 250%, scrollTop 600;
+   reference = the same page with the row hidden; 94,080 px per state):
+   - untouched row (flat bg-base): mean Δ 34.25, median 35, max 54,
+     **94,080 / 94,080 pixels over 3/255**
+   - this value injected: mean Δ 1.93, median 2, max 3,
+     **0 pixels over 3/255**  (issue #40's pass bar)
+   Ground truth: the injected computed `background-image` is byte-identical to
+   the body ground rule's (375 chars); only the attachment differs
+   (`fixed, fixed, fixed` vs the body's `scroll`). Scroll test: the field's mean
+   barely moves across scrollTop 0/300/600 while the content behind changes a
+   lot ⇒ the anchor is the viewport, which is what a sticky row needs.
+   RE-VERIFIED ON THE SHIPPED BUILD (no injection; this rule live, Mocha, glow
+   200% / size 250%, scrollTop 600, 94,080 px): mean Δ 0.37, median 0, max 3,
+   **0 pixels over 3/255**; suppressing the rule in the same session returns the
+   old flat plate (mean Δ 34.24, 100% over 3). The row's 14px `::before`
+   (13,440 px, `background: inherit`) rides the same field: max Δ 2, none over 3.
+   Control: forcing `data-dsh-market-plugins-tab` back on makes this rule yield
+   to the plugin-tab pair (`--dshm-sticky-bg: transparent`, `--dshm-stuck-bg`
+   set) ⇒ the two seats are mutually exclusive in practice, not just in theory.
+   Harness: `.debug/market-probe/` (`probe-final.cjs` / `pixels-final.py` and
+   `probe-ship.cjs` / `pixels-ship.py`).
+
+   SIDE — `:not([data-dsh-market-plugins-tab='true'])` keeps the two rules from
+   ever colliding: the plugin tab keeps transparent-at-rest (it has a stuck
+   swap), this surface gets the field at all times. The value therefore also
+   lands on the themes / installed / saved tabs; nothing reads it there today
+   (measured: no sticky element in those tabs), and if upstream ever adds one it
+   inherits the field — which is the answer we would want anyway.
+   ⚠️ GATE: the variable exists from `dshmarket@1.73.21`. On older builds
+   (`1.73.20` is still installed in some profiles) both variables are inert and
+   the flat plate stays — nothing here can help before that version.
+   ⚠️ NOT MEASURED: the row's `::before` (14px upward, `background: inherit`)
+   was not sampled on its own; the 4-flavour × glow 0/200% matrix was not run;
+   and `background-attachment: fixed`'s per-frame repaint cost inside a scroll
+   container is still unmeasured (same open item as the #40 band). */
+[data-dsh-glass-float] [data-dsh-market-root]:not([data-dsh-market-plugins-tab='true']) {
+  --dshm-sticky-bg:
+    radial-gradient(calc(58% * var(--dsh-glass-glow-size, 1)) calc(46% * var(--dsh-glass-glow-size, 1)) at 18% 6%,
+      color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color)
+        calc(12% * var(--dsh-glass-ambience) * var(--dsh-glass-glow, 0)
+          * var(--dsh-glass-glow-strength, 1)), transparent), transparent 68%) fixed,
+    radial-gradient(calc(48% * var(--dsh-glass-glow-size, 1)) calc(42% * var(--dsh-glass-glow-size, 1)) at 86% 14%,
+      color-mix(in srgb, var(--dsw-alias-state-success-tertiary)
+        calc(10% * var(--dsh-glass-ambience) * var(--dsh-glass-glow, 0)
+          * var(--dsh-glass-glow-strength, 1)), transparent), transparent 62%) fixed,
+    linear-gradient(165deg,
+      color-mix(in srgb, var(--dsh-glass-ground), var(--dsh-glass-wash-tint)
+        calc(var(--dsh-glass-wash-mix) * var(--dsh-glass-ambience))) 0%,
+      var(--dsh-glass-ground) 55%,
+      color-mix(in srgb, var(--dsh-glass-ground), #000000 calc(5% * var(--dsh-glass-ambience))) 100%) fixed;
 }
 
 /* ---------- Sidebar (侧边栏): header-style glass card; the token fill on

@@ -10,6 +10,18 @@
 
 ### 修复
 
+- **插件市场「发现」页的吸顶行在玻璃地面上是一块平涂 `bg-base` 的板（2026-12-09）**。
+  上游 `dshmarket` 的吸顶行读 `var(--dshm-sticky-bg, …)`，而我们的座位只覆盖
+  `[data-dsh-market-plugins-tab='true']`（插件 tab）；「发现」tab 的 `.stickyHead` 是另一块
+  无条件 sticky 的行、**没有 `data-dshm-stuck`**，于是直接落在 `--dsw-alias-bg-base` 上。
+  默认地面下 Δ 只有 1–2/255（所以一直没人报），光斑 200% 时整行（94,080 px）mean Δ 34.25 / max 54。
+  改用 #40 的「画场」手法：给 `[data-dsh-market-root]:not([data-dsh-market-plugins-tab='true'])`
+  喂三层地面拷贝、**每层带 `fixed`** —— 变量值里的 `fixed` 经上游 `background` shorthand 落到
+  `background-attachment`（实测 `fixed, fixed, fixed`），注入后 mean Δ 1.93 / **0 个像素 > 3**。
+  顺带更正一条错结论：自定义属性**能**带 `background-attachment`（旧注释与文档写成不能）。
+  护栏 = `tests/glass-css.spec.ts` 的 `market discover sticky head`（4 条，去掉一个 `fixed` 即变红）；
+  取证见 `docs/issue-gh-1237-market-sticky-rows.md` 的 2026-12-09 复测节。⚠️ 需要 `dshmarket >= 1.73.21`，
+  更早的构建上变量不存在、规则空转。
 - **浅色方案下输入卡"只剩两条横线"（issue #45，2026-12-01）**。
   Latte 的 `--dsw-alias-bg-layer-1` 与 `--dsw-alias-bg-base` 是**同一个 token**，而玻璃卡的填充正是
   `bg-layer-1 × 52% × frost/50`（默认霜化 20 ⇒ α 20.8%）——颜色相同，只改 α 永远是同色 ⇒ 填充等于没有

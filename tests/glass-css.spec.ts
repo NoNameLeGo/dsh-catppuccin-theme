@@ -2538,3 +2538,82 @@ describe('third-party market sticky rows (issue #40 follow-up, 2026-11-18)', () 
     expect(stuckRule!.decls, 'the anchor must not smuggle a filter in').not.toContain('backdrop-filter')
   })
 })
+
+describe('market discover sticky head (dsh-market 1.86.1, 2026-12-09)', () => {
+  // The discover tab is the market's landing screen, and it never matches the
+  // plugin-tab seat above: its root carries neither `data-dsh-market-plugins-tab`
+  // nor `data-dsh-market-fullscreen`. There the sticky element is
+  // `.nUhMVa_stickyHead` — `position: sticky`, background
+  // `var(--dshm-sticky-bg, var(--dsw-alias-bg-base))`, and **no**
+  // `data-dshm-stuck` (upstream marks only the plugin tab's rows), so the
+  // two-state answer does not apply. Measured: flat bg-base, mean Δ 34.25 /
+  // max 54 over the 94,080 px row once the ground carries 光斑 200%. The fix is
+  // the #40 v2 one — paint the field, and carry the viewport anchor inside the
+  // variable (the `background` shorthand accepts `fixed` per layer).
+  const seat =
+    "[data-dsh-glass-float] [data-dsh-market-root]:not([data-dsh-market-plugins-tab='true'])"
+  const rule = rules.find((candidate) => candidate.selector === seat)
+  const groundRule = rules.find(
+    (candidate) =>
+      selectorList(candidate.selector).includes('[data-dsh-glass] body') &&
+      /(?:^|;)\s*background\s*:/.test(candidate.decls),
+  )
+  // The body rule deliberately leaves the attachment at `scroll`; the market
+  // value appends `fixed` to every layer. Compare the FILL, not the anchor.
+  const detach = (value: string): string => value.replace(/\s*fixed(?=\s*(,|$))/g, '')
+
+  it('seats the discover surface on the root — float only, no hashed class', () => {
+    expect(rule, 'the discover sticky head lost its field').toBeDefined()
+    expect(
+      rule!.selector,
+      'compat keeps the host bg-base plate, which this row already matches (#37)',
+    ).toContain('[data-dsh-glass-float]')
+    expect(
+      rule!.selector,
+      'issue #17 / #21: the head class rotates on every build',
+    ).not.toContain('class*=')
+    expect(rule!.selector, 'must not overlap the plugin-tab seat').toContain(
+      ":not([data-dsh-market-plugins-tab='true'])",
+    )
+  })
+
+  it('copies the body ground verbatim and carries the anchor inside the value', () => {
+    const value = declOf(rule!.decls, '--dshm-sticky-bg') ?? ''
+    expect(value, 'the discover head repaints nothing?').not.toBe('')
+    expect(groundRule, 'the body ground rule disappeared').toBeDefined()
+    const ground = declOf(groundRule!.decls, 'background') ?? ''
+
+    // THE DRIFT GUARD (same class as the band's and the pinned row's): the
+    // copy has to stay verbatim or the fill is a guessed colour again.
+    expect(
+      detach(normalize(value)),
+      'copy the body ground expression verbatim — any divergence is a colour step',
+    ).toBe(normalize(ground))
+
+    // One `fixed` per layer. Measured in the real page: injecting this value
+    // makes the row report `background-attachment: fixed, fixed, fixed` and a
+    // computed image byte-identical to the body's — i.e. the shorthand does
+    // carry the anchor through the variable.
+    expect(value.match(/fixed/g) ?? [], 'three layers, three anchors').toHaveLength(3)
+    expect(value.match(/radial-gradient\(/g) ?? [], 'both opt-in glows').toHaveLength(2)
+    expect(value, 'the unconditional wash layer').toContain('linear-gradient(165deg')
+  })
+
+  it('leaves the plugin tab on its own two-state answer', () => {
+    const plugins = rules.find(
+      (candidate) =>
+        candidate.selector ===
+        "[data-dsh-glass-float] [data-dsh-market-root][data-dsh-market-plugins-tab='true']",
+    )
+    expect(plugins, 'the plugin-tab rule disappeared').toBeDefined()
+    expect(declOf(plugins!.decls, '--dshm-sticky-bg')).toBe('transparent')
+  })
+
+  it('adds no blur and no second material', () => {
+    expect(blurOf(rule!.decls)).toBeUndefined()
+    expect(rule!.decls).not.toContain('backdrop-filter')
+    expect(rule!.decls, 'issue #40: card is a step ABOVE the ground on dark flavours').not.toContain(
+      '--dsh-glass-card',
+    )
+  })
+})
