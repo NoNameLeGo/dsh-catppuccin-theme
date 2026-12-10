@@ -2617,3 +2617,67 @@ describe('market discover sticky head (dsh-market 1.86.1, 2026-12-09)', () => {
     )
   })
 })
+describe('OS preferences: reduced transparency and more contrast (2026-12-10)', () => {
+  /** Body of one @media (...) block, found by brace counting: the flattened
+   *  `rules` view above cannot tell which at-rule a declaration came from. */
+  const mediaBlock = (query: string): string => {
+    const start = CSS.indexOf(`@media (${query})`)
+    if (start < 0) return ''
+    const open = CSS.indexOf('{', start)
+    let depth = 0
+    for (let i = open; i < CSS.length; i += 1) {
+      if (CSS[i] === '{') depth += 1
+      else if (CSS[i] === '}') {
+        depth -= 1
+        if (depth === 0) return CSS.slice(open + 1, i)
+      }
+    }
+    return ''
+  }
+
+  /** The trimmed declaration line for one custom property inside a block. */
+  const lineOf = (block: string, name: string): string =>
+    block.split('\n').map((line) => line.trim()).find((line) => line.startsWith(`${name}:`)) ?? ''
+
+  it('answers prefers-reduced-transparency with an opaque, blur-free material', () => {
+    const block = mediaBlock('prefers-reduced-transparency: reduce')
+    expect(block, 'the reduced-transparency block disappeared').not.toBe('')
+    // The knobs are INLINE on <html>/<body> (applySettings), so only an important
+    // declaration can win — otherwise the user's own blur quietly outranks the OS.
+    expect(lineOf(block, '--dsh-glass-blur'), 'blur must collapse').toBe('--dsh-glass-blur: 0px !important;')
+    // Opaque means the SAME tokens at full alpha (hard rule 4): any mix toward
+    // transparent keeps the see-through the user just asked the OS to stop.
+    for (const name of ['--dsh-glass-card', '--dsh-glass-card-raised', '--dsh-glass-card-hover']) {
+      const line = lineOf(block, name)
+      expect(line, `${name} vanished from the block`).not.toBe('')
+      expect(line, `${name} still mixes toward transparent`).not.toContain('transparent')
+      expect(line, `${name} must stay on the token ladder`).toContain('var(--dsw-alias-bg-layer-')
+    }
+    // Menus ride the host's own material plane (#22): collapsing the fill without
+    // collapsing that plane's blur would leave a blurred opaque slab.
+    expect(block).toContain('--dsw-menu-backdrop-filter: none !important')
+    expect(block).toContain('--dsw-menu-surface-fill: var(--dsw-alias-bg-layer-2) !important')
+    expect(block, 'the edge fades keep dimming a now-opaque page').toContain('[data-dsh-glass-fade]')
+  })
+
+  it('answers prefers-contrast with every rim step lifted, not a second language', () => {
+    const block = mediaBlock('prefers-contrast: more')
+    expect(block, 'the more-contrast block disappeared').not.toBe('')
+    const pct = (name: string): number => {
+      const match = new RegExp(`${name}: color-mix\\(in srgb, var\\(--dsw-alias-label-primary\\) (\\d+)%`).exec(lineOf(block, name))
+      return match === null ? 0 : Number(match[1])
+    }
+    // Shipped ladder is 12 / 18 / 20: every step rises, and !important is what
+    // beats the dark-scheme block's higher specificity.
+    expect(pct('--dsh-glass-rim-soft'), 'soft rim did not rise').toBeGreaterThanOrEqual(30)
+    expect(pct('--dsh-glass-rim'), 'the middle rim did not rise').toBeGreaterThanOrEqual(40)
+    expect(pct('--dsh-glass-rim-strong'), 'the strong rim did not rise').toBeGreaterThanOrEqual(55)
+    expect(lineOf(block, '--dsh-glass-rim-strong')).toContain('!important')
+  })
+
+  it('leaves the shipped material untouched when neither preference is set', () => {
+    const base = rules.find((rule) => rule.selector === '[data-dsh-glass] body')
+    expect(base, 'the material block disappeared').toBeDefined()
+    expect(declOf(base!.decls, '--dsh-glass-rim-soft'), 'the 12% default drifted').toContain('12%')
+  })
+})

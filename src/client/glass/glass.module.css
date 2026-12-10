@@ -2355,3 +2355,54 @@ html[data-dsh-glass-float] [data-turn-trigger]:hover {
     animation: none;
   }
 }
+
+/* ---------- OS preference: reduced transparency (2026-12-10) ----------
+ * Frosted glass is a read-quality trade-off that does not exist for vestibular,
+ * migraine and low-vision users. The answer keeps the colour semantics (hard
+ * rule 4): the SAME tokens, alpha raised to 100 %, and blur dropped to zero —
+ * with nothing translucent left above it, the compositing layer is pure cost.
+ *
+ * The !important declarations are mandatory, not sloppiness: the knobs are
+ * written INLINE on <html> and <body> by applySettings(), and a normal
+ * declaration loses to an inline one — only an important author declaration
+ * wins. The html-qualified selectors also keep this block's selectors distinct
+ * from the material block's, so the stylesheet still parses one rule per
+ * selector (the spec asserts on that shape).
+ */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-dsh-glass] body {
+    --dsh-glass-card: var(--dsw-alias-bg-layer-1) !important;
+    --dsh-glass-card-raised: var(--dsw-alias-bg-layer-2) !important;
+    --dsh-glass-card-hover: var(--dsw-alias-bg-layer-3) !important;
+    --dsh-glass-blur: 0px !important;
+  }
+
+  /* Menus ride the host's own material plane (#22): collapse its blur and pin
+     an opaque fill, so a menu can never float translucent over the transcript. */
+  html[data-dsh-glass-float] [data-menu-material='translucent'],
+  html[data-dsh-glass-float] [role='menu']:not([data-menu-material]):not([data-menu-material] *) {
+    --dsw-menu-backdrop-filter: none !important;
+    --dsw-menu-surface-fill: var(--dsw-alias-bg-layer-2) !important;
+  }
+
+  /* The edge fades exist to soften text sliding under a translucent band. With
+     nothing translucent left they only dim the page — and painting an opaque
+     plate there would repeat issue #40's flat-rectangle-over-a-gradient seam,
+     so they go away entirely. */
+  html[data-dsh-glass] [data-dsh-glass-fade] {
+    backdrop-filter: none;
+    background: none;
+  }
+}
+
+/* ---------- OS preference: more contrast (2026-12-10) ----------
+ * The rim ladder ships deliberately quiet (12 / 18 / 20 %). A user who asks
+ * for more contrast gets every step lifted together, rather than a second
+ * visual language: soft 34, normal 46, strong 60. */
+@media (prefers-contrast: more) {
+  html[data-dsh-glass] body {
+    --dsh-glass-rim-soft: color-mix(in srgb, var(--dsw-alias-label-primary) 34%, transparent) !important;
+    --dsh-glass-rim: color-mix(in srgb, var(--dsw-alias-label-primary) 46%, transparent) !important;
+    --dsh-glass-rim-strong: color-mix(in srgb, var(--dsw-alias-label-primary) 60%, transparent) !important;
+  }
+}
