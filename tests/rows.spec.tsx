@@ -847,3 +847,43 @@ describe('CatppuccinRow follow mode (issue #36)', () => {
     expect(base.setFollowDark).toHaveBeenCalledWith('catppuccin-macchiato')
   })
 })
+describe('help badge rides the official tooltip (2026-12-10)', () => {
+  // The badge used to carry the whole explanation in a native `title`: mouse
+  // only (a title never appears on keyboard focus), ~1s of hover, unstyled, and
+  // dead on touch — while it holds the only explanation most knobs have.
+  it('is reachable by keyboard and no longer leans on the native title', () => {
+    const { props } = makeRow()
+    render(<CatppuccinRow {...props} />)
+    const badge = screen.getByRole('img', { name: t('row.helpLabel') })
+    expect(badge.getAttribute('title'), 'the unstyled native tooltip is back').toBeNull()
+    expect(badge.getAttribute('tabindex'), 'the badge is unreachable by keyboard').toBe('0')
+  })
+
+  it('shows the long copy on keyboard focus, not just on hover', () => {
+    const { props } = makeRow()
+    render(<CatppuccinRow {...props} />)
+    const badge = screen.getByRole('img', { name: t('row.helpLabel') })
+    expect(screen.queryByRole('tooltip'), 'the bubble starts closed').toBeNull()
+    fireEvent.focus(badge)
+    const bubble = screen.getByRole('tooltip')
+    expect(bubble.textContent).toBe(t('row.help'))
+    expect(badge.getAttribute('aria-describedby'), 'the bubble is not wired to the anchor').toBe(bubble.id)
+  })
+
+  it('also opens on a tap, so touch users can read the copy', () => {
+    const { props } = makeRow()
+    render(<CatppuccinRow {...props} />)
+    fireEvent.click(screen.getByRole('img', { name: t('row.helpLabel') }))
+    expect(screen.getByRole('tooltip').textContent).toBe(t('row.help'))
+  })
+
+  it('closes again when the badge loses focus', () => {
+    const { props } = makeRow()
+    render(<CatppuccinRow {...props} />)
+    const badge = screen.getByRole('img', { name: t('row.helpLabel') })
+    fireEvent.focus(badge)
+    expect(screen.getByRole('tooltip')).toBeTruthy()
+    fireEvent.blur(badge)
+    expect(screen.queryByRole('tooltip'), 'the bubble stays open after blur').toBeNull()
+  })
+})

@@ -14,7 +14,7 @@
  * surface is still checked against the real package by `pnpm typecheck`, because
  * the alias here is a Vite (runtime) alias only.
  */
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { cloneElement, forwardRef, useId, useState, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react'
 
 /** Official Switch contract: a role=switch button with aria-checked. */
 export function Switch(props: {
@@ -95,3 +95,46 @@ export const Button = forwardRef<HTMLButtonElement, StubButtonProps>(function Bu
     </button>
   )
 })
+
+/**
+ * Official Tooltip contract (stub): injects `aria-describedby` into its anchor
+ * child and renders the bubble only while that anchor is hovered, focused or
+ * (with `openOnClick`) tapped — the same three seams the real component uses,
+ * minus the body portal, the placement measurement and the delay timers. The
+ * handlers here REPLACE the child's own; the real component chains them, and no
+ * anchor in this repo carries handlers of its own.
+ */
+export function Tooltip(props: {
+  label: string | (() => string)
+  shortcutKeys?: readonly string[]
+  side?: 'right' | 'bottom' | 'top'
+  align?: 'center' | 'end'
+  delayMs?: number
+  focusDelayMs?: number
+  gap?: number
+  disabled?: boolean
+  portal?: boolean
+  maxWidth?: number
+  openOnClick?: boolean
+  children: ReactElement
+}): React.JSX.Element {
+  const { label, side, disabled, openOnClick, children } = props
+  const id = useId()
+  const [open, setOpen] = useState(false)
+  const shown = disabled !== true && open
+  const text = typeof label === 'function' ? label() : label
+  const anchor = cloneElement(children as ReactElement<Record<string, unknown>>, {
+    'aria-describedby': shown ? id : undefined,
+    onMouseEnter: () => { setOpen(true) },
+    onMouseLeave: () => { setOpen(false) },
+    onFocus: () => { setOpen(true) },
+    onBlur: () => { setOpen(false) },
+    onClick: () => { if (openOnClick === true) setOpen((wasOpen) => !wasOpen) },
+  })
+  return (
+    <>
+      {anchor}
+      {shown ? <span role="tooltip" id={id} data-side={side ?? 'right'}>{text}</span> : null}
+    </>
+  )
+}
