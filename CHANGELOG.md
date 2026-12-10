@@ -8,6 +8,42 @@
 
 ## [Unreleased]
 
+### 工程（开发者侧）
+
+- **新增三道 CI 门禁（2026-12-10）**：① `pnpm lint`（Biome，只开 linter、不开 formatter——
+  本仓库的缩进/引号/无分号是手写风格，formatter 一上来就是几百个文件的 diff；规则面只开
+  未用导入、未用变量、`noDoubleEquals`、`useConst`、`noBannedTypes` 等）；
+  ② `Generated artifacts are in sync`——`pnpm build` 会重跑 `gen-glass-css.mjs` 重写
+  `glass-css.gen.ts`，所以「改了 `glass.module.css` 忘记重建」现在是一条 `git diff` 的失败
+  （`palettes.ts` 刻意不在闸门内：它的输入按设计放在仓库外的 `.cache/dsh-ref`，CI 上不存在）；
+  ③ `pnpm test:coverage`——`vitest.config.ts` 的 coverage 只圈 `src/state.ts` 与
+  `src/client/state-sync.ts`（实测 100% / 97.72% 行，阈值 96/92/95/97），专拦「新增一条收敛
+  分支却不写用例」这类 #31 / #38 式退步；把阈值抬到 100 实测会红，闸门本身验过。
+- **`src/client/index.ts` 拆出 `src/client/persist.ts`**（1630 → 1305 行）：localStorage 键与
+  读写、`overridesSnapshot`、`writeLocalSection`、宿主 menu-blur 探测、`builtinPickWins` 全族
+  搬进新模块，`index.ts` 用 `export *` 原样保留公开面——所有既有 import 路径与测试不用改。
+
+### 改进
+
+- **设置页的「?」帮助改由官方 `Tooltip` 承载（2026-12-10）**。全插件四条设置行的说明
+  以前都塞在原生 `title` 里：只有鼠标能触发（`title` **永远不会因为键盘聚焦而显示**）、
+  要悬停约 1 秒、样式由系统绘制、触屏完全无效——而它承载的是每个旋钮唯一的解释。现在
+  换成 `dsh-client-ui-primitives` 的 `Tooltip`：气泡随 Tab 聚焦出现，`aria-describedby`
+  挂在徽标上，`openOnClick` 让触屏点一下也能读，`portal` 渲染到 body 底下（设置壳会裁切并
+  限制 `z-index`，见 issue #33）。徽标本身仍是可聚焦的 `span`，短名在 `aria-label`、
+  长文在气泡里。护栏 = `tests/rows.spec.tsx` 的 `help badge rides the official tooltip`（4 条）。
+- **尊重系统的「减少透明度」与「提高对比度」（2026-12-10）**。毛玻璃对一个前庭敏感 / 偏头痛 /
+  低视力用户是**读质量**上的取舍，不是审美问题，此前这两种系统偏好完全没有被响应（全仓库
+  `prefers-reduced-transparency` / `prefers-contrast` 0 命中）。
+  ① `prefers-reduced-transparency: reduce`：同一批 token 把 alpha 抬到 100%、
+  `--dsh-glass-blur` 归零、菜单材质面（借用宿主 `--dsw-menu-backdrop-filter`）的 blur 一起塌掉、
+  两条边缘渐隐带整块撤掉（否则只是把页面调暗）。**配色语义不变**（硬规则 4：只动 alpha / blur）。
+  ⚠️ 这里的 `!important` 是**必须**的：模糊与霜化由 `applySettings()` 以**行内样式**写在
+  `<html>` 与 `<body>` 上，普通声明压不过行内声明，只有 important 作者声明能赢。
+  ② `prefers-contrast: more`：把本来刻意克制（12/18/20%）的发线阶梯整体抬到 34/46/60%，
+  不开第二套视觉语言。护栏 = `tests/glass-css.spec.ts` 的
+  `OS preferences: reduced transparency and more contrast`（3 条；把 `!important` 去掉实测会红）。
+
 ### 修复
 
 - **插件市场「发现」页的吸顶行在玻璃地面上是一块平涂 `bg-base` 的板（2026-12-09）**。
