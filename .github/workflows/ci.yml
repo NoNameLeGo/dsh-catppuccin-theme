@@ -37,11 +37,34 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck && pnpm typecheck:tests
 
+      # 静态检查门禁（2026-12-10 起）。Biome 只开 linter、不开 formatter：本仓库的缩进 /
+      # 引号 / 无分号风格是手写的，formatter 一上来就是几百个文件的 diff。
+      # 规则面刻意小：未用导入 / 未用变量 / noDoubleEquals / useConst / noBannedTypes 等。
+      - name: Lint
+        run: pnpm lint
+
       - name: Build
         run: pnpm build
 
+      # 生成物必须与提交一致（2026-12-10 起）。
+      # `pnpm build` 会重跑 scripts/gen-glass-css.mjs 重写 src/client/glass/glass-css.gen.ts，
+      # 所以「改了 glass.module.css 却没重建」在这里表现为一条 git diff。
+      # ⚠️ palettes.ts 不在这条闸门内：它的输入（dsw-tokens.json / catppuccin-palette.json）
+      # 按设计放在仓库外的 .cache/dsh-ref，CI 上不存在，跑不了 gen:palettes。
+      # 本地改过 scripts/generate-palettes.mjs 后必须自己重跑（带 --pin）。
+      - name: Generated artifacts are in sync
+        run: |
+          if ! git diff --quiet; then
+            echo "::error::生成的产物与提交不一致，先跑 pnpm build / pnpm gen:* 再提交"
+            git --no-pager diff --stat
+            exit 1
+          fi
+          echo "✓ 生成物与提交一致"
+
+      # 覆盖率门禁跑在同一个 vitest 进程里（vitest.config.ts 的 coverage 段只圈
+      # src/state.ts 与 src/client/state-sync.ts 两个「全绿但错」高发模块）。
       - name: Test
-        run: pnpm test
+        run: pnpm test:coverage
 
   # 启动级检查（EE+FF 合并立项的 D 方案）：建一个临时 DSH_HOME、把本仓库 link 进它的 web
   # profile、真起 `dsh web`，然后用 Playwright 断言「插件真被加载 / 风味真生效 / 玻璃真能切 /

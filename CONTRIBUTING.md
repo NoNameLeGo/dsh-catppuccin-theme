@@ -23,9 +23,11 @@ Catppuccin 配色适配到 DSH；官方色板是默认取色来源，官方取�
 
 ```sh
 pnpm install
+pnpm lint            # biome lint：静态检查（只开 linter，不开 formatter）
 pnpm typecheck       # tsc --noEmit：src 的类型检查
 pnpm typecheck:tests # tsc --noEmit：tests 的类型检查（vitest 跑 esbuild，不做类型检查）
 pnpm test            # vitest 跑配色表 / 契约 / e2e 覆盖测试
+pnpm test:coverage   # 同上 + 覆盖率门禁（只圈 state.ts / state-sync.ts，需整套跑）
 pnpm build           # tsdown 构建 -> lib/index.js（服务端）+ lib/client.js（浏览器）
 ```
 

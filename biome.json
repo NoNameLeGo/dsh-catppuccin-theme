@@ -1,0 +1,44 @@
+{
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"vcs": { "enabled": false, "clientKind": "git", "useIgnoreFile": true },
+	"files": {
+		"includes": ["src/**", "tests/**", "scripts/**"],
+		"ignoreUnknown": true
+	},
+	"formatter": { "enabled": false },
+	"assist": { "enabled": false },
+	"overrides": [
+		{
+			"includes": ["scripts/**"],
+			"linter": {
+				"rules": {
+					"correctness": { "noUnusedVariables": "off" },
+					"suspicious": { "noConsole": "off" }
+				}
+			}
+		}
+	],
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "none",
+			"correctness": {
+				"noUnusedImports": "error",
+				"noUnusedVariables": "warn",
+				"noConstantCondition": "error",
+				"noEmptyPattern": "error"
+			},
+			"suspicious": {
+				"noDoubleEquals": "error",
+				"noExplicitAny": "warn",
+				"noConsole": "warn"
+			},
+			"style": {
+				"useConst": "error",
+				"noNonNullAssertion": "off",
+				"useImportType": "warn"
+			},
+			"complexity": { "noBannedTypes": "error" }
+		}
+	}
+}
