@@ -168,3 +168,57 @@
   line-height: 18px;
   color: var(--dsw-alias-label-tertiary);
 }
+
+/* ---------- Advanced fold (2026-12-10, user-facing) ----------
+ * Seven sliders used to sit in one column. The fold keeps the three presets and
+ * the two knobs whose target is the PAGE ground (glow switch + sample strip) in
+ * view, and moves pure material tuning behind one button. The button is a real
+ * <button aria-expanded aria-controls>, not a styled div: it has to be reachable
+ * on Tab and it has to announce the state.
+ *
+ * The folded block is NOT rendered while collapsed, so its controls never sit in
+ * the Tab order invisibly (the same reason the knob block hides behind the
+ * master switch). */
+.advancedToggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.advancedToggle:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.advancedToggle:focus-visible {
+  outline: 2px solid var(--dsw-alias-state-business-primary);
+  outline-offset: 1px;
+}
+
+.advancedChevron {
+  flex: none;
+  width: 12px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+}
+
+/* The folded stack: a hairline on the left makes the indentation read as "these
+ * belong to the button above" without adding a second card. */
+.advanced {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid var(--dsw-alias-border-l2);
+}
+

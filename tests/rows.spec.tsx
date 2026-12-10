@@ -474,6 +474,13 @@ describe('GlassRow ground-glow switch (issue #26)', () => {
   })
 })
 
+/** The material knobs sit behind the advanced fold (2026-12-10) and are
+ *  collapsed by default, so every test that drives one opens it first — the
+ *  same click a user makes. */
+function openAdvanced(): void {
+  fireEvent.click(screen.getByRole('button', { name: t('glass.advanced') }))
+}
+
 describe('GlassRow floating-card gap (issue #31)', () => {
   // The knob is a mica-only layout control: every rule it drives is gated on
   // `data-dsh-glass-float`, so in compat mode it would be a slider that moves
@@ -482,6 +489,7 @@ describe('GlassRow floating-card gap (issue #31)', () => {
   it('offers the slider plus three tiers in mica mode, writing through', () => {
     const props = makeGlassRow({ enabled: true, mode: 'mica', blur: 5, frost: 20, brightness: 50, gap: 12, dark: true })
     render(<GlassRow {...props} />)
+    openAdvanced()
     expect(screen.getByRole('slider', { name: t('glass.gap') })).toBeDefined()
     const group = screen.getByRole('group', { name: t('glass.gap') })
     const cells = [...group.querySelectorAll('button')] as HTMLButtonElement[]
@@ -494,12 +502,14 @@ describe('GlassRow floating-card gap (issue #31)', () => {
 
   it('hides the whole control in compat mode (it would move nothing there)', () => {
     render(<GlassRow {...makeGlassRow({ enabled: true, mode: 'compat', blur: 5, frost: 20, brightness: 50, gap: 12, dark: true })} />)
+    openAdvanced()
     expect(screen.queryByRole('slider', { name: t('glass.gap') })).toBeNull()
     expect(screen.queryByRole('group', { name: t('glass.gap') })).toBeNull()
   })
 
   it('shows a custom value as no pressed tier', () => {
     render(<GlassRow {...makeGlassRow({ enabled: true, mode: 'mica', blur: 5, frost: 20, brightness: 50, gap: 17, dark: true })} />)
+    openAdvanced()
     const group = screen.getByRole('group', { name: t('glass.gap') })
     const pressed = [...group.querySelectorAll('button')].filter((cell) => cell.getAttribute('aria-pressed') === 'true')
     expect(pressed).toHaveLength(0)
@@ -513,6 +523,7 @@ describe('GlassRow glow strength (issue #32)', () => {
   it('hides the knob while the glows are off', () => {
     render(<GlassRow {...makeGlassRow({ enabled: true, mode: 'mica', blur: 5, frost: 20, brightness: 50, dark: true })} />)
     expect(screen.queryByRole('slider', { name: t('glass.glowStrength') })).toBeNull()
+    openAdvanced()
   })
 
   it('shows it at the shipped 100% and writes through on drag', () => {
@@ -520,6 +531,7 @@ describe('GlassRow glow strength (issue #32)', () => {
       enabled: true, mode: 'mica', blur: 5, frost: 20, brightness: 50, glow: true, glowStrength: 100, dark: true,
     })
     render(<GlassRow {...props} />)
+    openAdvanced()
     const slider = screen.getByRole('slider', { name: t('glass.glowStrength') }) as HTMLInputElement
     expect(slider.value).toBe('100')
     // The axis runs past 100 on purpose: 100% IS the 0.6.3 look, and the
@@ -537,6 +549,7 @@ describe('GlassRow glow spread (issue #32 follow-up)', () => {
   it('hides the knob while the glows are off', () => {
     render(<GlassRow {...makeGlassRow({ enabled: true, mode: 'mica', blur: 5, frost: 20, brightness: 50, dark: true })} />)
     expect(screen.queryByRole('slider', { name: t('glass.glowSize') })).toBeNull()
+    openAdvanced()
   })
 
   it('offers 100-250% while they are on, and writes through', () => {
@@ -544,6 +557,7 @@ describe('GlassRow glow spread (issue #32 follow-up)', () => {
       enabled: true, mode: 'mica', blur: 5, frost: 20, brightness: 50, glow: true, glowStrength: 150, glowSize: 100, dark: true,
     })
     render(<GlassRow {...props} />)
+    openAdvanced()
     const slider = screen.getByRole('slider', { name: t('glass.glowSize') }) as HTMLInputElement
     expect(slider.value).toBe('100')
     expect(slider.min).toBe(String(GLOW_SIZE_MIN))
@@ -613,6 +627,7 @@ describe('GlassRow knobs', () => {
     render(<GlassRow {...props} />)
 
     // The qualitative tier names stay out of the dictionaries on purpose, so
+    openAdvanced()
     // the contract is value+unit, not a phrase. Order follows the row: blur,
     // frost, brightness, then the issue #31 card-gap slider.
     const ranges = screen.getAllByRole('slider')
@@ -625,6 +640,7 @@ describe('GlassRow knob value box (issue #27)', () => {
   function mountKnob(value = 14) {
     const props = makeGlassRow({ enabled: true, mode: 'mica', blur: value, frost: 20, brightness: 30, dark: true })
     render(<GlassRow {...props} />)
+    openAdvanced()
     return { props, box: screen.getByRole('textbox', { name: t('glass.blur') }) }
   }
 
@@ -885,5 +901,53 @@ describe('help badge rides the official tooltip (2026-12-10)', () => {
     expect(screen.getByRole('tooltip')).toBeTruthy()
     fireEvent.blur(badge)
     expect(screen.queryByRole('tooltip'), 'the bubble stays open after blur').toBeNull()
+  })
+})
+describe('GlassRow advanced fold (2026-12-10)', () => {
+  // Seven sliders in one column read as a cockpit, so the material knobs are
+  // folded by default. Two things have to hold: the fold really hides them (no
+  // invisible Tab stops), and the four decisions that change how the skin reads
+  // stay reachable without opening it.
+  const onState = { enabled: true, mode: 'mica' as const, blur: 14, frost: 20, brightness: 50, gap: 12, glow: true, dark: true }
+
+  it('opens collapsed, with the material knobs out of the document', () => {
+    render(<GlassRow {...makeGlassRow(onState)} />)
+    const toggle = screen.getByRole('button', { name: t('glass.advanced') })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('slider', { name: t('glass.blur') })).toBeNull()
+    expect(screen.queryByRole('group', { name: t('glass.advanced') })).toBeNull()
+    // …while the decisions that shape the look stay in view.
+    expect(screen.getByRole('switch', { name: t('glass.enable') })).toBeTruthy()
+    expect(screen.getByRole('group', { name: t('glass.presets') })).toBeTruthy()
+    expect(screen.getByRole('switch', { name: t('glass.glow') })).toBeTruthy()
+    expect(screen.getByText(t('glass.previewGround'))).toBeTruthy()
+  })
+
+  it('reveals every knob on one click and reports the state', () => {
+    render(<GlassRow {...makeGlassRow(onState)} />)
+    const toggle = screen.getByRole('button', { name: t('glass.advanced') })
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('group', { name: t('glass.advanced') })).toBeTruthy()
+    // blur / frost / brightness / gap / cardOverlay / glowStrength / glowSize
+    expect(screen.getAllByRole('slider')).toHaveLength(7)
+  })
+
+  it('folds back, and the collapsed block leaves the accessibility tree', () => {
+    render(<GlassRow {...makeGlassRow(onState)} />)
+    const toggle = screen.getByRole('button', { name: t('glass.advanced') })
+    fireEvent.click(toggle)
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('slider', { name: t('glass.blur') })).toBeNull()
+  })
+
+  it('wires aria-controls to the block it actually renders', () => {
+    render(<GlassRow {...makeGlassRow(onState)} />)
+    const toggle = screen.getByRole('button', { name: t('glass.advanced') })
+    const target = toggle.getAttribute('aria-controls')
+    expect(target, 'the toggle points at nothing').toBeTruthy()
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-controls')).toBe(screen.getByRole('group', { name: t('glass.advanced') }).id)
   })
 })

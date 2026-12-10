@@ -41,9 +41,10 @@
   line-height: 18px;
 }
 
-/* "?" help affordance — rows keep their own badge: the official Tooltip
- * primitive wants an anchor/focus contract these rows do not own, and the badge
- * is pure decoration around the native `title` attribute. */
+/* "?" help affordance — the badge itself stays a plain focusable span (16px
+ * circle, short accessible name); the long copy rides the official Tooltip
+ * since 2026-12-10, because a native `title` never shows on keyboard focus and
+ * does nothing on touch. See HelpBadge.tsx. */
 .help {
   display: inline-flex;
   align-items: center;

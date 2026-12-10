@@ -180,6 +180,9 @@ const GAP_PRESETS: readonly { id: string; key: CatppuccinKey; gap: number }[] = 
   { id: 'standard', key: 'glass.gapStandard', gap: SETTINGS_DEFAULTS.gap },
   { id: 'loose', key: 'glass.gapLoose', gap: 20 },
 ]
+
+/** Id of the folded block, wired to the toggle's aria-controls attribute. */
+const ADVANCED_ID = 'catppuccin-glass-advanced'
 /**
  * Render the glass row: title, the master switch, and — while enabled — the
  * mode picker and every knob.
@@ -203,6 +206,17 @@ export function GlassRow({ t, getState, subscribe, setEnabled, setMode, setBlur,
 
   // Issue #31: same idea on the layout axis, matched only on `gap`.
   const activeGapPreset = GAP_PRESETS.find((p) => p.gap === gap)?.id ?? ''
+
+  // Folded by default (2026-12-10); component-local on purpose — see the note below.
+  const [advancedOpen, setAdvancedOpen] = useState(false)
+
+  // 2026-12-10 (user-facing): the material sliders are FOLDED by default, so the
+  // row opens with the four decisions that actually change how the skin reads
+  // (master switch, mode, preset, the two page-ground controls) instead of seven
+  // sliders. The state is component-local on purpose: persisting "was the fold
+  // open" would add a durable field, and a durable field means touching the five
+  // places AGENTS.md lists for schema changes (issue #38 was the last time one
+  // of them was forgotten).
 
   return (
     <div className={rowCss.row} data-catppuccin-row="glass">
@@ -262,6 +276,49 @@ export function GlassRow({ t, getState, subscribe, setEnabled, setMode, setBlur,
                 ))}
               </div>
             </div>
+            {/* Issue #26 / 2026-12-10: the ground glows are opt-in, and they stay
+                OUTSIDE the advanced fold even though every other material knob
+                moved into it. It is a different axis from the panes — a light
+                field fixed to the screen — and together with the strip below it
+                is the only in-place proof that the page ground moved. */}
+            <div className={css.row}>
+              <span className={css.rowLabel}>{t('glass.glow')}</span>
+              <Switch checked={glow} onChange={(next) => { setGlow(next) }} label={t('glass.glow')} />
+            </div>
+            <div className={css.rowHint}>{t('glass.glowHint')}</div>
+
+            {/* Ground sample: brightness and the glow switch move the PAGE
+                ground, which this dialog covers with its own bluish fill — so
+                both knobs were unverifiable in place. The strip is painted by
+                the body's ground rule itself (`glass.module.css` lists both
+                selectors, one declaration), so what it shows is the page, not
+                an illustration of it. No blur: the strip IS the ground. */}
+            <div className={css.sampleRow}>
+              <span className={css.knobLabel}>{t('glass.previewGround')}</span>
+              <div className={css.groundSample} data-dsh-glass-ground-sample="" aria-hidden="true" />
+            </div>
+            <div className={css.rowHint}>{t('glass.previewGroundHint')}</div>
+
+            {/* 2026-12-10 (user-facing): seven sliders in one column made the row
+                read as a cockpit. The fold keeps the decisions that change the
+                look (master switch / mode / preset / the two page-ground
+                controls) in view and puts pure material tuning behind one
+                button. The block is NOT rendered while collapsed, so no folded
+                control can sit invisibly in the Tab order. */}
+            <button
+              type="button"
+              className={css.advancedToggle}
+              aria-expanded={advancedOpen}
+              aria-controls={ADVANCED_ID}
+              aria-label={t('glass.advanced')}
+              onClick={() => { setAdvancedOpen((open) => !open) }}
+            >
+              <span className={css.advancedChevron} aria-hidden="true">{advancedOpen ? '▾' : '▸'}</span>
+              <span>{t('glass.advanced')}</span>
+            </button>
+
+            {advancedOpen && (
+              <div className={css.advanced} id={ADVANCED_ID} role="group" aria-label={t('glass.advanced')}>
             <Knob label={t('glass.blur')} value={blur} min={0} max={40} step={0.5} unit="px" onChange={setBlur} />
             <Knob label={t('glass.frost')} value={frost} min={0} max={100} step={1} unit="%" onChange={setFrost} />
             <Knob label={t('glass.brightness')} value={bgDisplay} min={bgMin} max={bgMax} step={1} unit="%" onChange={setBrightness} />
@@ -311,16 +368,7 @@ export function GlassRow({ t, getState, subscribe, setEnabled, setMode, setBlur,
                 <div className={css.rowHint}>{t('glass.cardOverlayHint')}</div>
               </>
             )}
-            {/* Issue #26: the ground glows are opt-in. The switch sits with the
-                other material knobs, AFTER the sliders, because it is a
-                different axis (a fixed-to-screen light field, not a property of
-                the glass panes) — the hint says what it buys and what it costs,
-                since the reporter's complaint was exactly the cost. */}
-            <div className={css.row}>
-              <span className={css.rowLabel}>{t('glass.glow')}</span>
-              <Switch checked={glow} onChange={(next) => { setGlow(next) }} label={t('glass.glow')} />
-            </div>
-            <div className={css.rowHint}>{t('glass.glowHint')}</div>
+
             {/* Issue #32: how strong the glows read. Rendered ONLY while the
                 switch above is on — with the glows off this knob would be a
                 control with no target (the same reason the whole knob block
@@ -354,17 +402,10 @@ export function GlassRow({ t, getState, subscribe, setEnabled, setMode, setBlur,
                 />
               </>
             )}
-            {/* Ground sample: brightness and the glow switch move the PAGE
-                ground, which this dialog covers with its own bluish fill — so
-                both knobs were unverifiable in place. The strip is painted by
-                the body's ground rule itself (`glass.module.css` lists both
-                selectors, one declaration), so what it shows is the page, not
-                an illustration of it. No blur: the strip IS the ground. */}
-            <div className={css.sampleRow}>
-              <span className={css.knobLabel}>{t('glass.previewGround')}</span>
-              <div className={css.groundSample} data-dsh-glass-ground-sample="" aria-hidden="true" />
-            </div>
-            <div className={css.rowHint}>{t('glass.previewGroundHint')}</div>
+
+              </div>
+            )}
+
             <div className={css.row}>
               <Button size="sm" variant="outline" onClick={() => { resetDefaults() }}>
                 {t('glass.reset')}

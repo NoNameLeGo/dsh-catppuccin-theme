@@ -44,6 +44,17 @@
   不开第二套视觉语言。护栏 = `tests/glass-css.spec.ts` 的
   `OS preferences: reduced transparency and more contrast`（3 条；把 `!important` 去掉实测会红）。
 
+- **玻璃设置页的 7 个滑条收进「高级材质微调」（2026-12-10，用户侧 ②）**。原来一屏 7 个滑条 + 4 段说明，
+  读起来像驾驶舱。现在默认只留四项真正「决定观感」的东西：总开关、模式（附带「看一眼主界面」）、
+  三档预设，以及**改的是页面地面而不是面板材质**的地面光斑开关与地面样本条——样本条是唯一能当场
+  看见效果的入口，所以不进折叠区。其余 7 个旋钮收进一个 `<button aria-expanded aria-controls>`
+  控制的折叠区，收起时整块**不渲染**，因此不会留下隐形的 Tab 停靠点。折叠状态是组件内 `useState`，
+  刻意不进持久化 schema：为一个「展开 / 收起」去动 AGENTS 列的那 5 处接缝不值（#38 就是漏了一处，
+  代价是双 origin 互推死循环）。文案 7 语言同步（`glass.advanced`）。护栏 =
+  `tests/rows.spec.tsx` 的 `GlassRow advanced fold (2026-12-10)`（4 条：默认收起且旋钮不在文档里 /
+  一次点击全部展开 / 再点收回去 / `aria-controls` 指向真实节点）；原有 8 条旋钮测试改成先点开折叠区
+  （`openAdvanced()`），走的就是用户路径。版式对照见 `.debug/ux-mockup/glass-row-fold.png`（gitignored）。
+
 ### 修复
 
 - **插件市场「发现」页的吸顶行在玻璃地面上是一块平涂 `bg-base` 的板（2026-12-09）**。
