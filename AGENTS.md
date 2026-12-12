@@ -199,7 +199,16 @@
 > 同批新增设置项 **卡内浮层实度** `glass.cardOverlay`（30–180%，100 = 宿主 alpha，因为模糊只有开/关两档，
 > 填充才是连续轴）。**测试 457 全绿**（24 文件）；真机已验（官方壳 `0.2.2-rc.3` / mica / DPR 1.5）。
 >
-> **`beta` = `0.7.6-beta.2`**（2026-12-10；tag `v0.7.6-beta.2` → Publish run `48481614075` success、
+> **`beta` = `0.7.6-beta.3`**（2026-12-12；tag `v0.7.6-beta.3` → Publish run `48985956359` success、
+> CI `48985956269` 双绿）= **issue #46 的「子串族根守卫」**：compat 的 `[class*='popover']` /
+> `[class*='dropdown']` 是后代匹配，报告人插件（`dsh-rewind-plugin@0.26.0`，12 个类名 / 同屏 14 个元素）
+> 每一层都被套上填充 + blur + 1px 描边；改成每族 `:not([class*='X'] *)` 后 **14 → 1**（剩下那个正是插件
+> 自己声明了 `background` 的面板）。刻意同族而非跨族、刻意不用 `>`；同批删掉右侧栏那半条**永远匹配不到**
+> 的 `[class*='panel']` 选择器（容器自己叫 `P3OORG_panel` ⇒ 整棵子树被罩住），展开态 3 层 blur → 1 层。
+> **483 全绿**（25 文件）。⚠️ 未做：真机像素复验（需装该插件 + compat），宿主 `*dropdown*` 嵌套结构扫描
+> 也仍缺（`.cache/dsh-ref` 已空、`node_modules/@deepseek-ai` 被 OPS 判 `PATH_RESTRICTED`）。
+>
+> 更早的 **`0.7.6-beta.2`**（2026-12-10；tag `v0.7.6-beta.2` → Publish run `48481614075` success、
 > CI `48481609187` 双绿）= beta.1 之上再带四条：**①「?」帮助改官方 Tooltip**（键盘可读、触屏可点）、
 > **③ 响应 `prefers-reduced-transparency` / `prefers-contrast`**、**② 玻璃行 7 个材质滑条收进「高级材质微调」
 > 折叠区**（默认收起），以及**三道 CI 闸门**（lint / 生成物一致性 / 覆盖率）与 `persist.ts` 拆分。
