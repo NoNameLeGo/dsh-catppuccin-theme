@@ -2123,9 +2123,30 @@ html[data-dsh-glass-float] [data-turn-trigger]:hover {
 /* Issue #22: the menu member of this list is guarded now — since 0.2.0 a bare
    `[role='menu']` also matches the model picker's inner scroll list (see the
    mica seat above); MenuSurface surfaces take the token seat below instead. */
+/* Issue #46: the two substring families are ROOT-GUARDED. `[class*='popover']`
+   matches any DESCENDANT whose class carries the substring, so a plugin writing
+   plain BEM — its class map has 12 entries carrying the substring
+   (`dsh-rewind-popover` + `-below`, `-title`, `-target`, `-option`,
+   `-option-label`, `-option-hint`, `-impact`, `-note`, `-actions`, `-primary`,
+   `-ghost`) — had the fill + blur + rim painted on EVERY level: the reporter's
+   "debug outline" stack, each layer also blurring its own backdrop (nested
+   blurs grey the text out) and each one a compositing layer. Measured on the
+   plugin's own render (dsh-rewind-plugin@0.26.0, panel body-mounted): 14
+   elements matched before, 1 after — the panel itself, the only element of the
+   family that declares a background. Its `role='dialog'` and body mount mean no
+   other compat recipe reaches it (the dialog recipe is seat-guarded, #34).
+   The guard is PER FAMILY on purpose. The reporter's cross-family form
+   `:not([class*='popover'] *, [class*='dropdown'] *)` would also kill a popover
+   panel nested inside a `*dropdown*` shell — a different family, and there is no
+   evidence for that shape here (docs/issue-46-overlay-root-guard.md).
+   Never restate this with `>` (`> [class*='popover']`): the root is not always
+   a direct child of the mount point, and only the guard carries the meaning.
+   Accepted trade: a plugin whose visible plate sits INSIDE a `*popover*`
+   wrapper loses the material there; the exit is an explicit opt-in attribute,
+   not another substring. */
 [data-dsh-glass-compat] [role='menu']:not([data-menu-material]):not([data-menu-material] *),
-[data-dsh-glass-compat] [class*='popover'],
-[data-dsh-glass-compat] [class*='dropdown'] {
+[data-dsh-glass-compat] [class*='popover']:not([class*='popover'] *),
+[data-dsh-glass-compat] [class*='dropdown']:not([class*='dropdown'] *) {
   backdrop-filter: blur(12px);
 }
 
@@ -2162,9 +2183,16 @@ html[data-dsh-glass-float] [data-turn-trigger]:hover {
    actually showing. `data-sidebar-right-panel` is the stable hook
    (`SidebarRight.tsx` puts it on the element ALWAYS, value `push` /
    `fullscreen`, while `data-sidebar-right-open` is `expanded || void 0` and
-   disappears on close). */
-[data-dsh-glass-compat] [data-sidebar-right-panel][data-sidebar-right-open],
-[data-dsh-glass-compat] [data-sidebar-right-panel][data-sidebar-right-open] [class*='panel'] {
+   disappears on close).
+
+   Issue #46 removed the `[class*='panel']` member that used to ride this rule.
+   It was provably DEAD inside this host: the wrapper itself is `<hash>_panel`,
+   so EVERY descendant satisfies "a `*panel*` descendant" and any root guard
+   nulls the group. What it did before was stack two more blurs (`panelBody` +
+   inner panels) on the same rect — the reporter of #16 measured one 300×518
+   band, drawn by the wrapper, which is exactly what is left here. Keeping a
+   selector that can never match was the only thing worse than deleting it. */
+[data-dsh-glass-compat] [data-sidebar-right-panel][data-sidebar-right-open] {
   backdrop-filter: blur(12px);
 }
 
@@ -2174,8 +2202,8 @@ html[data-dsh-glass-float] [data-turn-trigger]:hover {
    an outline is painted above negative-z children, so it keeps carving the
    surface out of the transcript. */
 [data-dsh-glass-compat] [role='menu']:not([data-menu-material]):not([data-menu-material] *),
-[data-dsh-glass-compat] [class*='popover'],
-[data-dsh-glass-compat] [class*='dropdown'] {
+[data-dsh-glass-compat] [class*='popover']:not([class*='popover'] *),
+[data-dsh-glass-compat] [class*='dropdown']:not([class*='dropdown'] *) {
   background: var(--dsh-glass-card-raised);
 }
 
@@ -2214,8 +2242,8 @@ html[data-dsh-glass-float] [data-turn-trigger]:hover {
 
 [data-dsh-glass-compat] [role='menu']:not([data-menu-material]):not([data-menu-material] *):not(:focus-visible),
 [data-dsh-glass-compat] [data-composer-card]:not(:focus-visible),
-[data-dsh-glass-compat] [class*='popover']:not(:focus-visible),
-[data-dsh-glass-compat] [class*='dropdown']:not(:focus-visible) {
+[data-dsh-glass-compat] [class*='popover']:not([class*='popover'] *):not(:focus-visible),
+[data-dsh-glass-compat] [class*='dropdown']:not([class*='dropdown'] *):not(:focus-visible) {
   outline: 1px solid var(--dsh-glass-rim);
   outline-offset: -1px;
 }

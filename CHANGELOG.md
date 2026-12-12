@@ -57,6 +57,24 @@
 
 ### 修复
 
+- **兼容模式下第三方弹层被「一层套一层」地框住（issue #46，2026-12-12）**。
+  compat 的两个子串族是**后代匹配**：报告人的 `dsh-rewind-plugin` 用 BEM 命名
+  （`dsh-rewind-plugin@0.26.0` 的类名表里 **12 个类名**含 `popover`，含 `-below` / `-note` /
+  `-actions` / `-primary` / `-ghost`），于是弹窗里**每个元素各得一套** `background` +
+  `backdrop-filter` + `outline`（`outline-offset: -1px` 让它读起来就是调试线框），嵌套的 blur 还把
+  下层文字压灰。改为**每族根守卫**：`:not([class*='popover'] *)` / `:not([class*='dropdown'] *)`，
+  只给最外层画材质；按插件真实渲染（14 个元素）实测命中 **14 → 1**，剩下的那个正是它自己声明了
+  `background` 的面板，顺带把 blur 层数从 N 降到 1。
+  两处刻意与报告人给的写法不同：① **同族**而非跨族（`:not([class*='popover'] *, [class*='dropdown'] *)`
+  会连「popover 面板嵌在 `*dropdown*` 壳里」也杀掉，那是另一族、本轮无证据）；② **不用 `>`**
+  （根不总是挂载点的直接子元素，带 `>` 的写法在宿主改一层嵌套时会静默失效）。
+  护栏 = `tests/glass-css.spec.ts` 的 `paints the compat overlay RECIPES on each family root only (issue #46)`
+  （含「旧子串仍会命中 7 / 2 个」的对照断言；三处变异——去掉守卫、换成同元素 `:not`、改成跨族——各自变红）。
+  同批把右侧栏那半条**永远匹配不到**的 `[data-sidebar-right-panel][data-sidebar-right-open] [class*='panel']`
+  选择器一并删除（容器自己的类名就含 `panel` ⇒ 整棵子树都被罩住；它只是给同一个矩形多叠两层 blur）：
+  展开态 3 层 → 1 层，`#16` 组两条断言按新事实翻面、`#17` 的族计数断言 1 → 0（插回去即变红）。
+  取证与未取证项见 `docs/issue-46-overlay-root-guard.md`。
+  （EN: compat's `popover` / `dropdown` substring families now paint only each family's OUTERMOST element — a BEM-named third-party panel used to get a fill, a blur and a rim on every level (10 matches → 2); the guard is per family on purpose and `>` is deliberately not used）
 - **插件市场「发现」页的吸顶行在玻璃地面上是一块平涂 `bg-base` 的板（2026-12-09）**。
   上游 `dshmarket` 的吸顶行读 `var(--dshm-sticky-bg, …)`，而我们的座位只覆盖
   `[data-dsh-market-plugins-tab='true']`（插件 tab）；「发现」tab 的 `.stickyHead` 是另一块
@@ -1802,7 +1820,7 @@
 [0.6.3-beta.1]: https://github.com/NoNameLeGo/dsh-catppuccin-theme/compare/v0.6.3-beta.0...v0.6.3-beta.1
 [0.6.3-beta.3]: https://github.com/NoNameLeGo/dsh-catppuccin-theme/compare/v0.6.3-beta.2...v0.6.3-beta.3
 [0.6.3-beta.2]: https://github.com/NoNameLeGo/dsh-catppuccin-theme/compare/v0.6.3-beta.1...v0.6.3-beta.2
-[Unreleased]: https://github.com/NoNameLeGo/dsh-catppuccin-theme/compare/v0.7.6-beta.2...HEAD
+[Unreleased]: https://github.com/NoNameLeGo/dsh-catppuccin-theme/compare/v0.7.6-beta.3...HEAD
 [0.7.5]: https://github.com/NoNameLeGo/dsh-catppuccin-theme/compare/v0.7.4...v0.7.5
 [0.7.4]: https://github.com/NoNameLeGo/dsh-catppuccin-theme/compare/v0.7.3...v0.7.4
 [0.7.3]: https://github.com/NoNameLeGo/dsh-catppuccin-theme/compare/v0.7.2...v0.7.3

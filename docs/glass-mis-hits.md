@@ -18,12 +18,17 @@
 |---|---|
 | 输入框卡片 | `[data-composer-card]`（宿主自己的属性；材质画在它的 `::before` 上，见 issue #19） |
 | 菜单 | `[data-menu-material='translucent']`（宿主 MenuSurface 自己的材质钩子；配方覆写它自带材质面读的 `--dsw-menu-surface-fill` / `--dsw-menu-backdrop-filter`，不在表面上画填充/blur）+ 手写菜单兜底 `[role='menu']:not([data-menu-material]):not([data-menu-material] *)` |
-| 弹出层 | `[class*='popover']` / `[class*='dropdown']`（这两个仍是子串） |
+| 弹出层 | `[class*='popover']` / `[class*='dropdown']`（这两个仍是子串，但**只给每族最外层**画材质：`:not([class*='popover'] *)` 根守卫，issue #46） |
 | 模态框 | `[role='presentation'] > [role='dialog'][aria-modal='true']`（**座位守卫**，issue #34：`aria-modal` 本身不是身份——宿主把图片预览整层做成 body 直挂的同一个元素，裸选择器会把它的 `position:fixed` 改成 `relative`，见 `docs/issue-34-dialog-seat-not-role.md`） |
 | 宿主右侧栏（仅展开态） | `[data-sidebar-right-panel][data-sidebar-right-open]` |
 
 `0.5.8` 把最宽的三族收窄掉了（宽泛的 `card` 子串、`panel` 子串、行级 tooltip），
 但**第三方插件里新出现的类名仍可能被误命中**。默认收窄要讲证据，所以遇到时走下面三步。
+
+> **根守卫（`0.7.6-beta.3` 起，issue #46）**：两个子串族只给**每族最外层**画材质
+> （`:not([class*='popover'] *)` / `:not([class*='dropdown'] *)`）。所以「弹窗里每一层都被框住 /
+> 每层都发灰」这类报告不再成立。反过来的代价只有一种：如果你真正的板在某个 `*popover*` /
+> `*dropdown*` **壳的里层**，它现在拿不到材质——请按第 1 步取证后提 issue，这是目前唯一已知的代价。
 
 ## 1. 取证（只读，粘进浏览器控制台）
 
@@ -94,6 +99,7 @@
 | `0.5.7` | compat 不再给 DSH 原生右侧栏的**布局壳**加模糊（`[class*='panel']` 曾命中 `P3OORG_panel` / `P3OORG_panelBody` 这类透明布局壳，关闭右栏后仍留 DOM，blur 继续绘制成右缘残带）；改为排除该容器整棵子树（按 `data-sidebar-right-panel`）并用 `data-sidebar-right-open` 回填展开态。issue #16 |
 | `0.5.8` | 三族退场：`[class*='panel']` 与 `[role='tooltip']` 从 compat 规则里移除，`[class*='card']` 收窄到 `[data-composer-card]`。离线扫描 `0.1.7-rc.2` 全套客户端包 957 个文件里的 20 个 `*_card` 类名：18 个自绘 `background` ⇒ 我们的填充等于替换上游设计 token；2 个无任何 `background` 声明 ⇒ 规则是唯一把它们画出来的东西，正是报告人看到的灰纹与孤线。issue #17 |
 | `0.5.9` | 命令面板恢复毛玻璃（浮层容器的 backdrop root 问题），详见 [`issue-19-palette-blur.md`](issue-19-palette-blur.md) |
+| `0.7.6-beta.3`（待发） | 兼容层的两个子串族加**根守卫**（issue #46）：`:not([class*='popover'] *)` / `:not([class*='dropdown'] *)`，只给每族最外层画填充 / blur / 描边——BEM 命名的第三方面板此前每一层各得一套（按 `dsh-rewind-plugin@0.26.0` 的真实渲染实测 14 → 1）。同族守卫，不用 `>`，也不做跨族排除。同批删除右侧栏那半条永远匹配不到的 `[class*='panel']` 选择器（展开态 3 层 blur → 1 层） |
 | `0.6.2` | 菜单族换座（issue #22）：`[role='menu']` 不再是菜单表面的身份——0.2.0 起模型弹层把外表面变 `role=group`、内层滚动列表拿了 `role=menu`，配方挂在 role 上会画到列表内部（双框 + 末项贴底）。改为挂 MenuSurface 自己的 `[data-menu-material='translucent']`，填充/blur 一律不画在表面上，改覆写自带材质面读的两个 token（`--dsw-menu-surface-fill` / `--dsw-menu-backdrop-filter`，避开 backdrop root）；`[role='menu']` 降为手写菜单兜底并带守卫对 `:not([data-menu-material]):not([data-menu-material] *)`。同批去掉了座位上的 `outline` 与分组标题胶囊的 `border`。 |
 
 判定手法（毛玻璃到底画没画、为什么这个浮层没有模糊）见技能 `css-backdrop-root-probe`，

@@ -249,8 +249,12 @@ describe('glass blur budget (issue #13)', () => {
       const inside = document.getElementById('inside') as HTMLElement
       const outside = document.getElementById('outside') as HTMLElement
       expect(blurred(panel), `wrapper blur, open=${open}`).toBe(open)
-      expect(blurred(body), `panelBody blur, open=${open}`).toBe(open)
-      expect(blurred(inside), `panel inside the wrapper, open=${open}`).toBe(open)
+      // Issue #46 took the `[class*='panel']` member off this rule (see the #17
+      // case: inside this host it could never match). `panelBody` and the inner
+      // rows are therefore dry in BOTH states, and the wrapper is the only thing
+      // painting frost — which matches the one 300×518 band the reporter measured.
+      expect(blurred(body), `panelBody blur, open=${open}`).toBe(false)
+      expect(blurred(inside), `panel inside the wrapper, open=${open}`).toBe(false)
       expect(blurred(outside), `panel outside the wrapper, open=${open}`).toBe(false)
     }
 
@@ -281,14 +285,15 @@ describe('glass blur budget (issue #13)', () => {
     const compat = rules.filter((rule) => rule.selector.includes('[data-dsh-glass-compat]'))
     const withCompat = compat.map((rule) => rule.selector)
 
-    // C — `panel` survives ONLY as the host right sidebar's open state, which
-    // is the one panel with evidence for a blur (issue #16). Panels are never
-    // filled, so a generic blur on them painted nothing over the solid ground
-    // and only ever showed up on row-level `*panel*` containers of other
-    // plugins (the reporter's hard-edged block over an 8% row highlight).
+    // C — `panel` is GONE from compat entirely (issue #46). Its last member rode
+    // the host right sidebar's open state, and inside this host that member was
+    // provably DEAD: the wrapper itself is `<hash>_panel`, so every descendant is
+    // "a `*panel*` descendant" and a root guard nulls the whole group. All it ever
+    // did was stack two more blurs (`panelBody` + inner panels) on the same rect;
+    // the wrapper's own rule is the frost the #16 reporter measured. Any
+    // re-introduced `[class*='panel']` selector in compat must fail HERE.
     const panelRules = withCompat.filter((selector) => selector.includes("[class*='panel']"))
-    expect(panelRules.length, 'the generic panel family came back').toBe(1)
-    expect(panelRules.every((selector) => selector.includes('[data-sidebar-right-open]'))).toBe(true)
+    expect(panelRules, 'the generic panel family came back').toEqual([])
 
     // B — the native tooltip paints `--dsw-alias-tooltip-bg` itself; filling it
     // replaced a token the design owns, at a large-surface grade.
@@ -310,6 +315,118 @@ describe('glass blur budget (issue #13)', () => {
     ).toBe(false)
     const composerRules = withCompat.filter((selector) => selector.includes('[data-composer-card]'))
     expect(composerRules.length, 'the composer card lost its compat material').toBe(3)
+  })
+  it('paints the compat overlay RECIPES on each family root only (issue #46)', () => {
+    // The compat recipes reach third-party overlays through a class-name
+    // SUBSTRING, and a substring cannot tell a surface from a box inside it.
+    // The reporter's plugin (dsh-rewind-plugin) names every level of its panel
+    // after the root — its class map carries the substring in TWELVE entries
+    // (`dsh-rewind-popover` + `-below`, `-title`, `-target`, `-option`,
+    // `-option-label`, `-option-hint`, `-impact`, `-note`, `-actions`, `-primary`,
+    // `-ghost`) — so the bare selector painted this skin's fill + backdrop-filter
+    // + rim on every one of them: each a compositing layer, and each nested blur
+    // greys the text under it. The reporter's screenshot is the "debug outline"
+    // look. Fixture below is the plugin's own render (`@0.26.0`: `openPopover`
+    // builds the panel and `mountShell` does `document.body.append(root)`), so
+    // 14 elements match the bare selector and exactly 1 may keep the material.
+    //
+    // The fix is a PER-FAMILY root guard: an element is a root when no ANCESTOR
+    // carries the same substring. Per family, not cross-family, is deliberate —
+    // the cross form the reporter proposed also drops a popover panel sitting
+    // inside a `*dropdown*` shell, a different family with no evidence here.
+    // Both halves are locked below.
+    const fixture = (html: string): void => {
+      document.body.innerHTML = '<div data-dsh-glass-compat>' + html + '</div>'
+    }
+    /** The compat rules that carry `needle` in their selector — the three members
+     *  of the overlay recipe (fill / blur / rim). */
+    const family = (needle: string) =>
+      rules.filter(
+        (rule) =>
+          rule.selector.includes('[data-dsh-glass-compat]') && rule.selector.includes(needle),
+      )
+    /** True when any recipe member in the sheet matches this element. A selector
+     *  jsdom cannot parse counts as a match: the NEGATIVE assertions below must
+     *  never pass because the engine quietly gave up. */
+    const material = (id: string, needle: string): boolean => {
+      const el = document.getElementById(id)
+      if (el === null) return true
+      return family(needle).some((rule) => {
+        try {
+          return [...document.querySelectorAll(rule.selector)].includes(el)
+        } catch {
+          return true
+        }
+      })
+    }
+
+    // The guard itself, on the SHEET — so an edit that drops it from one recipe
+    // member cannot slip through on the other two.
+    for (const needle of ["[class*='popover']", "[class*='dropdown']"]) {
+      const members = family(needle)
+      expect(members.length, `${needle} lost a recipe member`).toBe(3)
+      expect(
+        members
+          .filter((rule) => !rule.selector.includes(`:not(${needle} *)`))
+          .map((rule) => rule.selector),
+        `${needle} is matched as a descendant again — issue #46`,
+      ).toEqual([])
+    }
+
+    // The reporter's shape: the root keeps the material, no box inside it does.
+    fixture(
+      '<div class="dsh-rewind-popover dsh-rewind-popover-below" id="root" role="dialog">' +
+        '<div class="dsh-rewind-popover-title" id="title"></div>' +
+        '<div class="dsh-rewind-popover-target" id="target"></div>' +
+        '<button class="dsh-rewind-popover-option" id="option-a">' +
+        '<span class="dsh-rewind-popover-option-label" id="label-a"></span>' +
+        '<span class="dsh-rewind-popover-option-hint" id="hint-a"></span>' +
+        '</button>' +
+        '<button class="dsh-rewind-popover-option" id="option-b">' +
+        '<span class="dsh-rewind-popover-option-label" id="label-b"></span>' +
+        '<span class="dsh-rewind-popover-option-hint" id="hint-b"></span>' +
+        '</button>' +
+        '<div class="dsh-rewind-popover-impact" id="impact"></div>' +
+        '<div class="dsh-rewind-popover-note" id="note"></div>' +
+        '<div class="dsh-rewind-popover-actions" id="actions">' +
+        '<button class="dsh-rewind-popover-primary" id="primary"></button>' +
+        '<button class="dsh-rewind-popover-ghost" id="ghost"></button>' +
+        '</div>' +
+        '</div>' +
+        '<div class="x-dropdown" id="dd"><span class="x-dropdown-item" id="dd-item"></span></div>',
+    )
+    // Control first (AGENTS.md: a control that cannot DIFFER proves nothing) —
+    // the fixture must still be what the OLD bare substring would have painted.
+    expect(document.querySelectorAll("[data-dsh-glass-compat] [class*='popover']").length).toBe(14)
+    expect(document.querySelectorAll("[data-dsh-glass-compat] [class*='dropdown']").length).toBe(2)
+
+    expect(material('root', "[class*='popover']"), 'the popover root lost its material').toBe(true)
+    for (const id of [
+      'title',
+      'target',
+      'option-a',
+      'label-a',
+      'hint-a',
+      'option-b',
+      'label-b',
+      'hint-b',
+      'impact',
+      'note',
+      'actions',
+      'primary',
+      'ghost',
+    ]) {
+      expect(material(id, "[class*='popover']"), `#${id} is framed again (issue #46)`).toBe(false)
+    }
+    expect(material('dd', "[class*='dropdown']"), 'the dropdown root lost its material').toBe(true)
+    expect(material('dd-item', "[class*='dropdown']"), 'the dropdown row is framed again').toBe(false)
+
+    // Per family, not cross-family: a popover panel inside a `*dropdown*` shell
+    // keeps ITS material. This is where the reporter's formulation differs, and
+    // a future "exclude both families at once" edit would silently flip it.
+    fixture('<div class="x-dropdown"><div class="p-popover" id="inner-pop"></div></div>')
+    expect(material('inner-pop', "[class*='popover']"), 'cross-family guard crept in').toBe(true)
+    document.body.innerHTML = ''
   })
 
   it('paints the selected sidebar row with a fill that is not the page ground (PP)', () => {
