@@ -24,6 +24,18 @@
  * the table below is IDENTICAL in every version we support (`v0.1.5-rc.3`
  * through `v0.1.7-rc.1`); only `v0.1.2-rc.1` predates `dsh-client-ui-dockkit`.
  *
+ * Re-verified 2026-12-13 against `dsh-v0.3.0-rc.1` — and it had drifted since
+ * 0.2.2: upstream seeds **11** specifiers, this mirror carried 9. `zod` and
+ * `@tanstack/react-virtual` joined the table somewhere between `v0.1.7-rc.1`
+ * and `v0.2.2-rc.5` (upstream's own comment: the shell seeds Zod, and the
+ * `immediately` row `@deepseek-ai/dsh-client-ui-react` provides React, React DOM
+ * and TanStack Virtual from its own bundle). Nothing broke — the bundle only
+ * requires `react` / `react/jsx-runtime` / primitives — but a future value
+ * import of either name would have been rejected by the purity gate as "not a
+ * platform module". See docs/issue-0.2.2-rc.5-0.3.0-rc.1-adaptation-audit.md
+ * §7.1. (The previous audit's "our mirror matches all 11" was wrong: it read
+ * upstream's count as if it were ours.)
+ *
  * The list carried two retired specifiers until 2026-09-24
  * (`dsh-client-web-react`, `dsh-client-schema-form` — both stopped at
  * `0.1.0-rc.7` and are absent from every version of the upstream table) and was
@@ -43,6 +55,7 @@
 /** The module specifiers the shell shares into the frozen module table. */
 export const PLATFORM_MODULES = [
   'react', 'react/jsx-runtime', 'react-dom', 'react-dom/client', '@deepseek-ai/cordis',
+  'zod', '@tanstack/react-virtual',
   '@deepseek-ai/dsh-client-store',
   '@deepseek-ai/dsh-client-ui-slots',
   '@deepseek-ai/dsh-client-ui-primitives',

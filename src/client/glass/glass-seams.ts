@@ -55,7 +55,15 @@ const SEAMS: readonly Seam[] = [
   // 0.1.5-rc.2 and 0.1.7 alike). Picking the row by position (`> *`) keeps
   // working if that class name ever changes; both parts resolve to the same
   // element today, and stamping is idempotent.
-  { attribute: 'data-dsh-glass-stats', selector: '[data-slot="conversation.composer.dock"] > *, [data-slot="conversation.composer.dock"] [class*="root"]' },
+  // 0.3.0 broke the "same element" premise: every list-slot entry is now wrapped
+  // in a `display: contents` anchor (`<Anchor data-slot-item>` in
+  // ui-renderer/src/client/scoped-slots.tsx → `ANCHOR_STYLE`), and child
+  // selectors still see that node, so `> *` landed on the anchor rather than the
+  // row. The positional arm therefore walks one level further in, and the bare
+  // `> :not([data-slot-item])` form is kept for pre-0.3.0 hosts where the entry
+  // really is the outlet's direct child. `[class*="root"]` stays as the
+  // class-name fallback (all three are idempotent; the anchor is never stamped).
+  { attribute: 'data-dsh-glass-stats', selector: '[data-slot="conversation.composer.dock"] > [data-slot-item] > *, [data-slot="conversation.composer.dock"] > :not([data-slot-item]), [data-slot="conversation.composer.dock"] [class*="root"]' },
   // Settings dialog: a fixed overlay portalled inside the sidebar column
   // (the wrapper around the dialog panel in dsh-client-ui-settings-general).
   // Its rows/pickers paint themselves with the opaque raised-surface tokens,

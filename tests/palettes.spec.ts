@@ -810,3 +810,123 @@ describe('upstream 0.2.0 adaptation (desktop audit 2026-09-30)', () => {
     }
   })
 })
+
+describe('upstream 0.3.0 adaptation (desktop 0.3.0-rc.1 audit 2026-12-13)', () => {
+  // 0.3.0 (design-platform.css at dsh-v0.3.0-rc.1 — the runtime the official
+  // desktop shell now serves) took the tables from 190 to 231 tokens per scheme:
+  // 3 new aliases + 5 new statics, zero deletions. The generator used to answer
+  // any rung it did not know with `text`, so a plain regeneration would have
+  // painted Latte's illustration background near-black and dropped the violet
+  // accent from all four flavours (audit §3.1.3). These lock the coverage, the
+  // ladder shape and the two families that used to be unmapped.
+  // See docs/issue-0.2.2-rc.5-0.3.0-rc.1-adaptation-audit.md.
+  const ADDED_STATICS = [
+    '--dsw-static-neutral-bluish-55',
+    '--dsw-static-neutral-bluish-90',
+    '--dsw-static-neutral-bluish-310',
+    '--dsw-static-violet-400',
+    '--dsw-static-violet-600',
+  ]
+  const ADDED_ALIASES = [
+    '--dsw-alias-appearance-selected-border',
+    '--dsw-alias-appearance-selected-fill',
+    '--dsw-alias-bg-presentation-stage',
+  ]
+
+  /** Catppuccin's violet per flavour — upstream's `violet-*` maps to mauve. */
+  const MAUVE: Record<string, string> = {
+    'catppuccin-latte': '#8839ef',
+    'catppuccin-frappe': '#ca9ee6',
+    'catppuccin-macchiato': '#c6a0f6',
+    'catppuccin-mocha': '#cba6f7',
+  }
+
+  /** Resolve any token (var() chain or flat mix) to a hex colour. */
+  const hex = (f: (typeof CATPPUCCIN_FLAVORS)[number], name: string): string =>
+    resolveColor(f.tokens, name)
+
+  it('every flavour covers every added token, and the table is upstream-complete', () => {
+    for (const f of CATPPUCCIN_FLAVORS) {
+      for (const token of [...ADDED_STATICS, ...ADDED_ALIASES]) {
+        expect(f.tokens[token], `${f.themeId} ${token}`).toBeTruthy()
+      }
+      // 82 static + 135 alias + 13 specific + 1 other = upstream's whole table.
+      // A partial regeneration (or a rung that fell back) shows up as a count.
+      expect(Object.keys(f.tokens).length, f.themeId).toBe(231)
+    }
+  })
+
+  it('the new half-steps slot into the ladder without inverting it', () => {
+    // Light flavours read the ladder light-end-first and dark ones dark-end-first,
+    // so "non-increasing luminance from 00 to 1000" holds in both schemes. An
+    // unmapped rung used to land on `text`: on Latte that is #4c4f69 in the middle
+    // of the light end (an inversion), which is exactly the failure this catches.
+    // The rungs are read off the table, so a future upstream step is covered too.
+    for (const f of CATPPUCCIN_FLAVORS) {
+      const steps = Object.keys(f.tokens)
+        .map((key) => key.match(/^--dsw-static-neutral-bluish-(\d+)$/)?.[1])
+        .filter((step): step is string => step !== undefined)
+        .sort((a, b) => Number(a) - Number(b))
+      expect(steps.length, `${f.themeId} rung count`).toBeGreaterThanOrEqual(22)
+      const lums = steps.map((step) => luminance(hex(f, `--dsw-static-neutral-bluish-${step}`)))
+      for (let i = 1; i < lums.length; i += 1) {
+        expect(
+          lums[i],
+          `${f.themeId} bluish-${steps[i]} is lighter than bluish-${steps[i - 1]}`,
+        ).toBeLessThanOrEqual(lums[i - 1] + 0.001)
+      }
+    }
+  })
+
+  it('latte paints the illustration family on the light end (was: near-black ink)', () => {
+    // The only consumer is the schedule TaskManagerPage empty-state art
+    // (ScheduleEmptyIllustration.tsx): three stacked fills. Upstream orders them
+    // background > surface > detail/backing in light and the reverse in dark, so
+    // the layers stay distinguishable in both schemes.
+    const LAYERS = [
+      '--dsw-alias-illustration-background',
+      '--dsw-alias-illustration-surface',
+      '--dsw-alias-illustration-detail',
+    ]
+    for (const f of CATPPUCCIN_FLAVORS) {
+      const lums = LAYERS.map((token) => luminance(hex(f, token)))
+      const light = f.colorScheme === 'light'
+      for (let i = 1; i < lums.length; i += 1) {
+        const ordered = light ? lums[i] < lums[i - 1] : lums[i] > lums[i - 1]
+        expect(ordered, `${f.themeId} ${LAYERS[i]} vs ${LAYERS[i - 1]}`).toBe(true)
+      }
+      // The sheet has to sit apart from the page, not collapse into it.
+      expect(
+        hex(f, '--dsw-alias-illustration-background'),
+        `${f.themeId} illustration background`,
+      ).not.toBe(hex(f, '--dsw-alias-bg-base'))
+    }
+  })
+
+  it('violet resolves to the flavour mauve, keeping two distinct steps', () => {
+    for (const f of CATPPUCCIN_FLAVORS) {
+      const bright = hex(f, '--dsw-static-violet-400')
+      expect(bright, `${f.themeId} violet-400`).toBe(MAUVE[f.themeId])
+      // `600` is upstream's deeper step (light: state-done-primary). It has to be
+      // its own colour: leaving it on the fallback turned every Catppuccin purple
+      // into `text` (audit §3.1.3).
+      const deep = hex(f, '--dsw-static-violet-600')
+      expect(deep, `${f.themeId} violet-600`).not.toBe(bright)
+      expect(luminance(deep), `${f.themeId} violet-600 is deeper than 400`).toBeLessThan(
+        luminance(bright),
+      )
+    }
+  })
+
+  it('both violet consumers keep AA on the page', () => {
+    for (const f of CATPPUCCIN_FLAVORS) {
+      const page = hex(f, PAGE)
+      for (const token of ['--dsw-alias-chart-tools', '--dsw-alias-state-done-primary']) {
+        expect(
+          contrast(hex(f, token), page),
+          `${f.themeId} ${token} on the page`,
+        ).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+})

@@ -55,6 +55,17 @@ describe('PLATFORM_MODULES mirrors the DSH seed table', () => {
     expect(PLATFORM_MODULES).not.toContain('@deepseek-ai/dsh-client-schema-form')
   })
 
+  it('carries the two specifiers that joined by v0.3.0-rc.1 (audit §7.1)', () => {
+    // Upstream seeds 11 entries from v0.2.2-rc.5 on (verified 2026-12-13 against
+    // dsh-v0.3.0-rc.1); this mirror sat at 9 for two minors. `zod` is seeded by
+    // the shell itself, `@tanstack/react-virtual` rides the `immediately` React
+    // row. Missing them does not break today's bundle, but a value import of
+    // either would be rejected by tsdown.client.ts' purity gate.
+    expect(PLATFORM_MODULES).toContain('zod')
+    expect(PLATFORM_MODULES).toContain('@tanstack/react-virtual')
+    expect(PLATFORM_MODULES).toHaveLength(11)
+  })
+
   it('is the single source of the client bundle externals', () => {
     expect([...CLIENT_EXTERNALS]).toEqual([...PLATFORM_MODULES])
     // …and the build really reads it, rather than carrying its own copy.

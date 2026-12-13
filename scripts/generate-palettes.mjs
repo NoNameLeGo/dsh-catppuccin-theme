@@ -89,6 +89,13 @@ function mix(flavor, name, pct, againstName) {
  */
 const bluishLightPlan = {
   '00': 'base', '50': 'mantle', '60': 'mantle',
+  // 0.3.0 inserted three half-steps (55 / 90 / 310). Each one sits between two
+  // existing rungs and joins the LOWER one (the same "near end" rule the plan
+  // already follows where several steps collapse: 50/60, 500/550, 750/875).
+  // `bluish-55` is the illustration background (ScheduleEmptyIllustration), so
+  // this rung decides whether that empty state reads as a pale sheet or — with
+  // the old `?? 'text'` fallback — as near-black ink (audit 0.3.0 §3.1.3).
+  '55': 'mantle', '90': 'surface0', '310': 'overlay1',
   '75': 'surface0', '100': 'surface1', '150': 'surface2',
   '200': 'overlay0', '250': 'overlay0', '300': 'overlay1',
   '400': 'overlay2', '500': 'subtext0', '550': 'subtext0',
@@ -98,6 +105,10 @@ const bluishLightPlan = {
 }
 const bluishDarkPlan = {
   '00': 'text', '50': 'text', '60': 'subtext1',
+  // Mirror of the light plan for the 0.3.0 half-steps: the dark alias layer
+  // never consumes them (illustration-* reads 850/750/700/600 there), but every
+  // static needs a rung or the generator stops (see ladderStep).
+  '55': 'text', '90': 'subtext1', '310': 'overlay1',
   '75': 'subtext1', '100': 'subtext0', '150': 'subtext0',
   '200': 'overlay2', '250': 'overlay2', '300': 'overlay1',
   '400': 'overlay0', '500': 'surface2', '550': 'surface1',
@@ -190,6 +201,50 @@ const amberPlan = { '100': ['peach', 20], '400': ['peach', 70], '500': ['peach',
  */
 const darkStatusTint = { 'green-900': ['green', 18, 'crust'], 'amber-900': ['peach', 18, 'crust'] }
 
+/**
+ * Violet accent (0.3.0's new family). Upstream ships two steps — `400`
+ * #a78bfa (bright) and `600` #7c3aed (deep) — and both are *consumed*, so they
+ * cannot stay on the generator's family fallback:
+ *
+ *   chart-tools          -> 400   the context-meter ring in the composer dock row
+ *   hovercard-state-done -> 400   Forge SessionList / ReviewPage "done" labels
+ *   state-done-primary   -> 600 light, 400 dark  (Forge review states, slot
+ *                                inspector, timeline level-2)
+ *
+ * Catppuccin's violet is `mauve`. `400` is mauve as-is (the bright step); `600`
+ * keeps upstream's two-level ordering by deepening mauve 20% toward the scheme's
+ * ink end — `text` in Latte, `crust` in the dark flavours. (The audit drafted
+ * `mix(mauve, 80, crust)`; that direction only darkens a dark flavour — in Latte
+ * `crust` is the *lightest* surface, so it would have washed the step out.)
+ * Rule 1 / rule 3: the hue is the official palette's own violet, only the rung
+ * moves. See tests/palettes.spec.ts "upstream 0.3.0 adaptation".
+ */
+const violetPlan = {
+  light: { '400': ['mauve', 100], '600': ['mauve', 80, 'text'] },
+  dark: { '400': ['mauve', 100], '600': ['mauve', 80, 'crust'] },
+}
+
+/**
+ * One bluish / neutral ladder rung. An unmapped step is a HARD ERROR.
+ *
+ * 0.3.0 added `bluish-55 / -90 / -310`; the old `bluishPlan[step] ?? 'text'`
+ * fallback would have mapped all three to `text` — Latte's illustration
+ * background would have become near-black ink and nothing would have failed
+ * (dry run in docs/issue-0.2.2-rc.5-0.3.0-rc.1-adaptation-audit.md §3.1.3).
+ * A silent colour is worse than a failed generator: the next upstream rung must
+ * be a decision, not an accident.
+ */
+function ladderStep(flavor, plan, step) {
+  const name = plan[step]
+  if (name === undefined) {
+    throw new Error(
+      `generate-palettes: unmapped ladder step "${step}" — add it to bluishLightPlan / bluishDarkPlan ` +
+        'before regenerating (a silent fallback here paints the step as --dsw-static-text)',
+    )
+  }
+  return ctp(flavor, name)
+}
+
 /* ------------------------------------------------------------------ *
  * static layer                                                        *
  * ------------------------------------------------------------------ */
@@ -198,16 +253,19 @@ function staticTokens(flavor) {
   const dark = catppuccin[flavor].dark
   const bluishPlan = dark ? bluishDarkPlan : bluishLightPlan
   const bluePlan = dark ? blueDarkPlan : blueLightPlan
+  const violetSteps = dark ? violetPlan.dark : violetPlan.light
   const out = {}
   for (const [name, value] of Object.entries(official.light_static)) {
     const { step: base, alpha } = splitAlpha(name.replace(/^dsw-static-/, ''))
     let hex
     if (base.startsWith('neutral-bluish-')) {
-      const step = base.slice('neutral-bluish-'.length)
-      hex = ctp(flavor, bluishPlan[step] ?? 'text')
+      hex = ladderStep(flavor, bluishPlan, base.slice('neutral-bluish-'.length))
     } else if (base.startsWith('neutral-')) {
-      const step = base.slice('neutral-'.length)
-      hex = ctp(flavor, bluishPlan[step] ?? 'text')
+      hex = ladderStep(flavor, bluishPlan, base.slice('neutral-'.length))
+    } else if (base.startsWith('violet-')) {
+      const step = base.slice('violet-'.length)
+      const [col, pct, surface] = violetSteps[step] ?? ['mauve', 100]
+      hex = pct === 100 ? ctp(flavor, col) : mix(flavor, col, pct, surface ?? 'base')
     } else if (base.startsWith('deepseek-')) {
       hex = blueStep(flavor, bluePlan, base.slice('deepseek-'.length))
     } else if (base.startsWith('blue-')) {
@@ -225,7 +283,9 @@ function staticTokens(flavor) {
       const [col, pct, surface] = (dark ? darkStatusTint[base] : undefined) ?? amberPlan[step] ?? ['peach', 100]
       hex = pct === 100 ? ctp(flavor, col) : mix(flavor, col, pct, surface ?? 'base')
     } else {
-      hex = ctp(flavor, 'text')
+      // No family matched: a new upstream family must be mapped deliberately,
+      // not painted as text (same lesson as ladderStep).
+      throw new Error(`generate-palettes: unmapped static family for --dsw-static-${base}`)
     }
     out[name] = alpha === null ? hex : withAlpha(hex, alpha)
   }

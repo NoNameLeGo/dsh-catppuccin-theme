@@ -255,6 +255,41 @@ async function passOnboarding(page) {
       menuMaterial,
     )
 
+    // ---- 关键区域采样 1b：0.3.0 的两个新 token 族（审计 §3.1）------------
+    // 让**浏览器**去解析 var 链：解析不出来时 background-color 在计算值阶段失效
+    // ⇒ transparent。色相由 tests/palettes.spec.ts 锁，这里只证明真机上不空。
+    const paintOf = (cssValue) =>
+      page.evaluate((value) => {
+        const probe = document.createElement('span')
+        probe.style.cssText = `position:fixed;visibility:hidden;background-color:${value}`
+        document.body.append(probe)
+        const resolved = getComputedStyle(probe).backgroundColor
+        probe.remove()
+        return resolved
+      }, cssValue)
+
+    // violet 族 0.3.0 才进 design-platform.css，旧基线压根没有它们 ⇒ 上下文用量环
+    // （ContextMeter，就在输入卡这一行）会退回上游紫。Mocha 的 mauve = #cba6f7。
+    const violetRing = await paintOf('var(--dsw-alias-chart-tools)')
+    check(
+      '0.3.0 violet 族解析成 Mocha 的 mauve（上下文用量环，审计 §3.1.2）',
+      violetRing === 'rgb(203, 166, 247)',
+      violetRing,
+    )
+
+    // Latte 的 illustration 族指向 0.3.0 新档位 bluish-55/90/310；映射缺失时生成器
+    // 的旧回退会把它画成 text（近黑墨）——调度空状态插画会变成黑块。
+    await row.getByRole('button', { name: 'Latte' }).click()
+    await page.waitForTimeout(2500)
+    const illustrate = await paintOf('var(--dsw-alias-illustration-background)')
+    check(
+      'Latte 的插画底色是新档位 bluish-55（mantle，不是 text 墨色；审计 §3.1.3）',
+      illustrate === 'rgb(230, 233, 239)',
+      illustrate,
+    )
+    await row.getByRole('button', { name: 'Mocha' }).click()
+    await page.waitForTimeout(2500)
+
     // ---- 玻璃层：先开启（默认是关的）------------------------------------
     // 顺序很重要：模式选择器只在玻璃开启时渲染，且「背后只有地面就不该有 blur」只有
     // 在玻璃开启时才是个真断言——本脚本初版把 blur 采样放在开关之前，结果在
@@ -538,6 +573,36 @@ async function passOnboarding(page) {
         synthetic.openPanel !== 'none' &&
         synthetic.controlPanel === 'none',
       JSON.stringify(synthetic),
+    )
+
+    // ---- 0.3.0 list 槽锚点：`data-dsh-glass-stats` 必须穿过 [data-slot-item]
+    // 0.3.0 把 list 槽每个条目包进 `<Anchor data-slot-item style="display:contents">`，
+    // 子代选择器仍看得见它 ⇒ 旧的 `> *` 落在锚点上而不是 StatsPills 的根。这里用
+    // 真页面 + 真 stamper（rAF 去抖）验证座位，比 tests/glass-seams.spec.ts 强在
+    // 「宿主真 DOM 结构 + 真观察器」，弱在 markup 是造的（审计 §3.3）。
+    const dockSeam = await page.evaluate(async () => {
+      const slot = document.createElement('div')
+      slot.setAttribute('data-slot', 'conversation.composer.dock')
+      slot.style.cssText = 'position:fixed;left:0;bottom:0;visibility:hidden'
+      slot.innerHTML =
+        '<div data-slot-item="" data-plugin="@deepseek-ai/dsh-client-ui-chat" style="display:contents">' +
+        '<div class="StatsPills_root_e2e"></div></div>'
+      document.body.append(slot)
+      const anchor = slot.firstElementChild
+      const row = anchor.firstElementChild
+      // The stamper coalesces mutations into one rAF pass.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const result = {
+        row: row.hasAttribute('data-dsh-glass-stats'),
+        anchor: anchor.hasAttribute('data-dsh-glass-stats'),
+      }
+      slot.remove()
+      return result
+    })
+    check(
+      'composer dock 的座位穿过 0.3.0 的 [data-slot-item] 锚点（审计 §3.3）',
+      dockSeam.row === true && dockSeam.anchor === false,
+      JSON.stringify(dockSeam),
     )
 
     // ---- 行为断言：总开关真的能切（先切回云母，再关、再开）------------------

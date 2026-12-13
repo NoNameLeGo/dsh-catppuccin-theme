@@ -41,8 +41,9 @@
 > 这个目录被清掉过一次（2026-10-08 才发现 `pnpm gen:palettes` 报 ENOENT），重建配方写在 `generate-palettes.mjs`
 > 头部注释里。**重生成一律带 `--pin <上游 commit SHA>`**，它把 `// UPSTREAM_PIN: <sha>` 写进 `palettes.ts` 头部
 > 当审计锚点；⚠️ 这行是**一次性**的——下次不带 `--pin` 再生成就会消失，所以它是个人守的约定，不是持久配置。
-> 当前锚点：**`dsh-v0.2.0-rc.2` = `639ed015397290b3745d163aafe02ffee4aa3f84`**（2026-10-08 重建：190 token/方案，
-> 与出厂包快照交叉校验 380/380 语义一致）。另：上游色板仓库 2.0.0 重组后根目录 `palette.json` 已删，
+> 当前锚点：**`dsh-v0.3.0-rc.1` = `bb6cdc38265d7e445b9ae6e18ff025cc918a9b87`**（2026-12-13 重建：**231 token/方案**
+> —— 0.3.0 的 `design-platform.css` 比 0.2.0-rc.2 多 42 条，其中 41 条是存量债、1 条是死键被删）。
+> 上一锚点是 `dsh-v0.2.0-rc.2` = `639ed01…`（190 token/方案）。另：上游色板仓库 2.0.0 重组后根目录 `palette.json` 已删，
 > 改从 npm 包 `@catppuccin/palette@1.8.0` 的 `esm/palette.js` 取（同一份 v1.8.0 数据）。
 
 > **两层「官方」不要混淆**：(a) **Catppuccin 源色板** —— 取色来源；(b) **DSH 官方 token 的取值与语义** —— 被适配对象。改 (b) 是本插件存在的理由（例如整族重映射 `brand-primary` 到风味蓝），不需要理由；改 (a) 才需要证据（规则 1）。
@@ -54,6 +55,10 @@
    - ② 已穷尽「不换色相」的手段（混色目标、层级档位）仍不达标；
    - ③ 在代码注释 + CHANGELOG 写明**与官方取值的差异及理由**，并补上锁定该决定的断言。
 2. **改颜色只改映射表。** 调 `scripts/generate-palettes.mjs` → `node scripts/generate-palettes.mjs --pin <上游 SHA>`（**必须带 `--pin`**，理由见上）→ 提交生成物；手改 `palettes.ts` 下次生成即被覆盖。
+   **2026-12-13 起，生成器对「未知阶梯档位 / 未知 static 家族」硬报错**（`ladderStep()`）：
+   上游加了新档位时先补 `bluishLightPlan` / `bluishDarkPlan` / `violetPlan` 再重生成。
+   旧的 `bluishPlan[step] ?? 'text'` 正是 0.3.0 差点把 Latte 插画底色画成近黑墨、并把
+   四个风味的紫色全塌成 `text` 的原因（`docs/issue-0.2.2-rc.5-0.3.0-rc.1-adaptation-audit.md` §3.1.3）。
 3. **对比度问题先换手段，再换颜色**：第一步永远是不换色相的调整——混色目标（`base` → `crust`）与层级档位（先例：issue #7、issue #11、VV）。仍不达标时按规则 1 的例外流程偏离并记录：已有两个**记录在案的有意偏离**——① Latte `--dsw-static-blue-900`：该步被 DSH 当作浅色徽章（hero「预览版」）上的**文字**用，通用浅色计划把它混向 `base` 会洗成淡色，故改混向 `text`（`generate-palettes.mjs` 内有完整注释）；② `brand-primary` 整族：DSH 官方品牌蓝与 Catppuccin 主题冲突，直接重映射为风味蓝（生成器头部注释说明）。
 4. **玻璃层不得改变配色语义。** 玻璃只动 alpha / blur / rim / shadow，外加 #25 起的**地面氛围场**（同色系 wash + 柔光斑，纯 CSS、token 生成、随开关进出；#32 起光斑另有强度倍数 `--dsh-glass-glow-strength` 与半径倍数 `--dsh-glass-glow-size`，两个倍数只在 `background` 里内联使用、**wash 三层 stop 不参与**，`at x y` 座位不开放）；开关关闭时必须回到与官方色板逐 token 一致的纯色形态。**下面十条推论都是踩过的坑——动手前先读对应 `docs/`（实测数字与取证过程都在那，这里只留判定问句与护栏）。**
    - **① 地面之上的面不加 blur（#13 / #25）。** 地面是受控**低频场**（周期几百 px 的渐变，`blur(≤40px)` 对它近似恒等）⇒ 加 `backdrop-filter` 填充逐像素不变，代价是 Chromium 每帧回读 backdrop（半径不参与，`will-change`/`contain` 绕不开）。**新增 blur 前先问一句「这个面背后是不是只有『地面』这一层」**；已知副作用不是降级，而是面变成合成层后**面内文字重抗锯齿**。护栏 = `glass-css.spec.ts` 的双向断言（地面之上的面不得有 blur / 覆盖移动内容的必须保留）。
@@ -75,6 +80,12 @@
      该删（右侧栏 `[class*='panel']` 就是这样，删掉后展开态 3 层 blur → 1 层）。
      护栏 = `tests/glass-css.spec.ts` 的 `paints the compat overlay RECIPES on each family root only (issue #46)`。
 5. **boot 关键路径上的注册一律走 `tolerantRegistration`（issue #23）。** entry 的 `apply()` 一同步抛错 → entry FAILED → 整个 `web boot` 中止（`web boot: N entry(s) did not activate`）→ 官方壳崩溃救援 `disableAllPlugins()` 把**所有**第三方插件关停；而 `ctx.effect` 是同步执行并原样 rethrow 的（`ctx.slots.inject` 在槽已声明时同样同步）。⇒ **凡在 apply 同步路径上调用外部注册表**（`ctx.locale.register/addLanguage`、`theme.register`、`ctx.slots.register`、宿主 `webServer.register`）都必须经 `src/registration-tolerance.ts` 的 `tolerantRegistration`：已知「他方已占用」形态（语言包抢 BCP 47 ID、双份安装抢路由/slot/theme id）静默跳过，其余 warn 后同样跳过——没有任何一项注册值得用户的全套插件陪葬。⚠️ **漏包在本地测不出来**：`tests/registration-tolerance.spec.ts` 只穿过已包好的调用路径，全仓库没有任何用例扫 `src/client/index.ts` 的调用点（2026-10-14 核实，此前此处写的「变异检查会红」不成立）——漏包只会在真机 boot 上暴露，所以新增注册点时必须手工对照上面这份调用面。
+   **姊妹项：监听器也要围栏（cordis 4.2 / DSH 0.3.0 起，2026-12-13）**——`ctx.emit` 改成「跑完所有
+   监听器、再抛 `AggregateError`」，而我们在 `apply()` 同步路径上调 `theme.setTheme(...)`，所以一个抛错的
+   `theme/change` 监听器同样会走上面那条 entry FAILED + `disableAllPlugins()` 的路径。
+   ⇒ 我们自己注册的 `theme/change` 监听器一律经 `src/client/listener-guard.ts` 的 `guardedListener`
+   包一层（已知两处：风味恢复、玻璃层重绘），护栏 = `tests/listener-guard.spec.ts` +
+   `tests/reentrancy.spec.ts` 的 `0.3.0 / cordis 4.2` 一组。
 6. **「文档优先」的采纳必须先问「本地有没有更晚、还没落盘的意图」（issue #31）。** 持久状态是三层：
    ① localStorage 即时缓存 ② ThemeRuntime 偏好 ③ 官方 settings 文档（权威）。三者靠
    「本地改 → 300 ms 防抖 → 写文档 → 文档回声 → 采纳」收敛，**回声永远可能晚于下一次本地改**。

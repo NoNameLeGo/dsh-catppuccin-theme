@@ -111,6 +111,30 @@ describe('startGlassSeamStamper (item N)', () => {
     dispose()
   })
 
+  it('sees through the 0.3.0 list-slot anchor (display: contents)', () => {
+    // 0.3.0 wraps every list-slot entry in `<Anchor data-slot-item
+    // style="display:contents">` (ui-renderer scoped-slots.tsx). The anchor has
+    // no layout box but child selectors still match it, so the old `> *` arm
+    // landed one level short of StatsPills' root. The stamp must reach the row,
+    // and must NOT stay on the anchor: `[data-dsh-glass-stats]` is read through
+    // `:has()` on the input bar, where a display:contents node is a false seat.
+    const slot = document.createElement('div')
+    slot.setAttribute('data-slot', 'conversation.composer.dock')
+    const anchor = document.createElement('div')
+    anchor.setAttribute('data-slot-item', '')
+    anchor.setAttribute('data-plugin', '@deepseek-ai/dsh-client-ui-chat')
+    anchor.style.display = 'contents'
+    const row = document.createElement('div')
+    row.className = 'SomethingElse_xyz'
+    anchor.append(row)
+    slot.append(anchor)
+    document.body.append(slot)
+    const dispose = startGlassSeamStamper()
+    expect(row.hasAttribute('data-dsh-glass-stats')).toBe(true)
+    expect(anchor.hasAttribute('data-dsh-glass-stats')).toBe(false)
+    dispose()
+  })
+
   it('batches a same-frame mutation burst into one stamp pass', async () => {
     vi.useFakeTimers()
     const disposer = startGlassSeamStamper()

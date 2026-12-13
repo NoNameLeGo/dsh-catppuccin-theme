@@ -34,6 +34,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-ui-theme/client'
 import { startGlassSeamStamper } from './glass-seams.ts'
 import { GLASS_CSS_TEXT } from './glass-css.gen.ts'
+import { guardedListener } from '../listener-guard.ts'
 import { CARD_OVERLAY_MAX, CARD_OVERLAY_MIN, DEFAULT_GLASS, GLASS_GAP_MAX, GLASS_GAP_MIN, GLOW_SIZE_MAX, GLOW_SIZE_MIN, GLOW_STRENGTH_MAX, type GlassState } from '../../state.ts'
 
 /** html attribute selecting the glass layer: CSS hooks and page effects. */
@@ -356,11 +357,18 @@ export class GlassLayer {
       // Follow the Appearance switch: the brightness knob's half-range and
       // the mix direction flip with the resolved scheme. Runs even while
       // disabled so the settings row stays correct.
-      const themeListener = ctx.on('theme/change', () => {
-        this.dark = resolveDark(ctx)
-        if (this.enabled) this.applySettings()
-        this.publish()
-      })
+      // Guarded (0.3.0 / cordis 4.2): this listener runs inside every
+      // `theme.setTheme()` dispatch, including the ones our own `apply()` makes,
+      // so an exception here would surface as `entry FAILED` and take the whole
+      // plugin set down. See src/client/listener-guard.ts.
+      const themeListener = ctx.on(
+        'theme/change',
+        guardedListener('glass layer', () => {
+          this.dark = resolveDark(ctx)
+          if (this.enabled) this.applySettings()
+          this.publish()
+        }),
+      )
       return () => {
         window.removeEventListener('storage', onStorage)
         themeListener()

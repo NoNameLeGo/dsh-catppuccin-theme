@@ -11,7 +11,7 @@
  * `===`-compared mode key kept working. These cases walk each branch of that
  * handler so the next such typo cannot hide behind a passing suite.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GLASS_ENABLED_KEY, GlassLayer } from '../src/client/glass/glass-layer.ts'
 import { GLOW_SIZE_MAX, GLOW_SIZE_MIN, GLOW_STRENGTH_MAX } from '../src/state.ts'
 
@@ -25,6 +25,49 @@ beforeEach(() => {
 
 afterEach(() => {
   localStorage.clear()
+  vi.restoreAllMocks()
+})
+
+/**
+ * Context double that KEEPS the registered listeners (0.3.0 / cordis 4.2: a
+ * throwing `theme/change` listener leaves the emitter as an AggregateError, and
+ * the glass layer repaints on every `theme.setTheme()`).
+ */
+function recordingCtx() {
+  const themeHandlers: (() => void)[] = []
+  const ctx = {
+    effect: (fn: () => unknown) => {
+      const dispose = fn()
+      return typeof dispose === 'function' ? dispose : () => {}
+    },
+    on: (_name: string, handler: () => void) => {
+      themeHandlers.push(handler)
+      return () => {}
+    },
+    theme: { getTheme: () => ({ preference: 'system', active: { colorScheme: 'dark' } }) },
+  }
+  return { ctx: ctx as never, themeHandlers }
+}
+
+describe('GlassLayer theme/change listener (0.3.0 / cordis 4.2)', () => {
+  it('does not let its own repaint failure escape the emitter', () => {
+    const { ctx, themeHandlers } = recordingCtx()
+    const layer = new GlassLayer(ctx)
+    expect(themeHandlers).toHaveLength(1)
+
+    // A settings-row subscriber that throws on the repaint (a React render
+    // failure is the realistic shape). Without the guard this throw would leave
+    // `theme.setTheme()` as an AggregateError on the boot path: entry FAILED,
+    // and the desktop's crash rescue then disables every third-party plugin.
+    const off = layer.subscribe(() => {
+      throw new Error('render failed')
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(() => themeHandlers[0]()).not.toThrow()
+    expect(warn.mock.calls[0][0]).toContain('glass layer listener skipped')
+    // Leave no throwing subscriber behind: the storage tests below publish too.
+    off()
+  })
 })
 
 /** Minimal client context: effect() runs the body, on() never fires. */

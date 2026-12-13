@@ -8,8 +8,64 @@
 
 ## [Unreleased]
 
+### 修复
+
+- **适配 DSH `0.3.0-rc.1`：补上 token 表的两处真缺口（2026-12-13）**。上游这一版把
+  `design-platform.css` 从 237 条扩到 240 条声明、`body` 块 228 → 231，新增 3 个别名
+  （`appearance-selected-*`、`bg-presentation-stage`）与 5 个静态步
+  （`neutral-bluish-55/-90/-310`、`violet-400/-600`）。审计发现 `palettes.ts` 其实停在
+  `0.2.0-rc.2` 的基线、缺 42 条，但其中 40 条是 var 链、末端都落在已映射的 static 上，
+  **真正漏色的只有两族**：① `violet`（`chart-tools` = 输入卡那一行的上下文用量环、
+  `hovercard-state-done`、`state-done-primary`）在四个风味里都退回上游紫；
+  ② Latte 的 `illustration-*`（调度空状态插画）指向新档位 `bluish-55/90/310`，
+  映射缺失时生成器的旧回退把它们画成 `text`——插画底色会从浅底变成近黑墨。
+  现在补 `violet → mauve`（`600` 朝墨端加深 20% 保住两档对比）与三个半档
+  （`55→mantle`、`90→surface0`、`310→overlay1`，各自并入其下方相邻档位），
+  重生成后 **190 → 231 条 token/风味**，锚在新 pin `dsh-v0.3.0-rc.1`
+  （`bb6cdc38…`）。顺带删掉一条从 0.2.0-rc.2 带下来的死键
+  `--dsw-specific-sidebar-nav-item-hover`（上游两版全库 0 命中）。
+  ⚠️ **生成器的两处静默回退改成了硬报错**（未知阶梯档位 / 未知 static 家族）：
+  正是那个 `?? 'text'` 让「直接重生」比现状更差，而且什么都不报。
+  护栏 = `tests/palettes.spec.ts` 的 `upstream 0.3.0 adaptation`（5 条；把 `bluish-55`
+  改回 `text`、或让 violet 塌成 `text`，两处变异各自变红）。
+  真机判据进了 `scripts/e2e-boot-check.cjs`：Mocha 下 `--dsw-alias-chart-tools`
+  必须解析成 `rgb(203, 166, 247)`，Latte 下 `--dsw-alias-illustration-background`
+  必须是 `rgb(230, 233, 239)`。
+- **0.3.0 的 list 槽锚点让 composer dock 的座位选择器落空（2026-12-13）**。上游把每个
+  list 槽条目包进 `<Anchor data-slot-item style="display:contents">`，子代选择器仍看得见
+  这个没有布局盒的节点 ⇒ `glass-seams.ts` 里唯一一处「按位置猜座位」的 `> *` 现在命中锚点，
+  而不是 `StatsPills` 的根（症状此前被 `[class*="root"]` 那一臂盖住，所以不是坏了、是死代码）。
+  改为先走 `> [data-slot-item] > *`，旧的 `> :not([data-slot-item])` 留给 0.2.x 宿主，
+  `[class*="root"]` 兜底不动。护栏 = `tests/glass-seams.spec.ts` 新增「穿过 0.3.0 的锚点」
+  （同时断言锚点自己**不**被标注：`data-dsh-glass-stats` 是被 `:has()` 当座位读的），
+  换回旧选择器即变红；e2e 里也合成了一份宿主 markup 在真 Chromium 里验。
+- **cordis 4.2 起，一个抛错的 `theme/change` 监听器会把异常还给出题人（2026-12-13）**。
+  0.3.0 带的是 cordis 4.2：`ctx.emit` 改成「跑完所有监听器、再抛 `AggregateError`」，
+  而我们在 `apply()` 的同步路径上调 `theme.setTheme(...)`、`ctx.effect` 又会原样 rethrow
+  ⇒ 一次监听器内部失败 = `entry FAILED`，官方桌面壳的救援还会把**所有**第三方插件一起关掉。
+  新增 `src/client/listener-guard.ts` 的 `guardedListener`，把风味恢复与玻璃层两处
+  `theme/change` 监听器包起来（失败降级成一条 `console.warn`，与 `tolerantRegistration`
+  同一个理由）。护栏 = `tests/listener-guard.spec.ts`（4 条）、`tests/reentrancy.spec.ts`
+  新增一条（把运行时第二次 `getTheme()` 打断——那就是「监听器体内抛错」的真实形状；
+  去掉守卫后实测抛出的是 `AggregateError: one or more listeners of event "theme/change" failed`）、
+  `tests/glass-layer.spec.ts` 新增一条同类断言。
+
 ### 工程（开发者侧）
 
+- **devDeps 跟上 0.3.0 的运行时：React 19 + cordis 4.2（2026-12-13）**。上游自
+  `0.2.3-alpha.2` 起把前端换成 React 19（*"DSH no longer supports React 18"*），本仓库却仍
+  声明 `peerDependencies.react: ^18.2.0`——装进 profile 时 pnpm 会为 peer 范围报警，声明本身
+  也是错的。改为 `^18 || ^19`，devDeps 一并抬到 `react/react-dom 19`、
+  `@types/react(-dom) 19`、`@testing-library/react 16`（14 只认 React 18），
+  `@deepseek-ai/cordis` 抬到 `~4.2.0`（与 0.3.0 宿主同版，测试这才跑在真实的聚合 emit
+  语义上）。**`engines.dsh` 不参与 peer 判定**（上游 `unmetRequirements()` 有 `engines.dsh`
+  就只看它），所以这只是打包卫生问题，不是加载闸门。typecheck / typecheck:tests / build
+  与 496 条测试全绿。
+- **`web-platform.ts` 的镜像补上落下的两条（2026-12-13）**。上游
+  `packages/client/web/src/platform.ts` 自 `0.2.2-rc.5` 起是 **11** 条（`zod`、
+  `@tanstack/react-virtual` 加入），我们这份镜像一直停在 9 条。今天不出事（客户端只
+  `require` 三个基线模块），但将来任何一处 `zod` 的**值导入**都会被 `tsdown.client.ts`
+  的纯度闸判成「不是平台模块」。护栏 = `tests/client-platform.spec.ts` 新增一条（含 11 条总数）。
 - **新增三道 CI 门禁（2026-12-10）**：① `pnpm lint`（Biome，只开 linter、不开 formatter——
   本仓库的缩进/引号/无分号是手写风格，formatter 一上来就是几百个文件的 diff；规则面只开
   未用导入、未用变量、`noDoubleEquals`、`useConst`、`noBannedTypes` 等）；

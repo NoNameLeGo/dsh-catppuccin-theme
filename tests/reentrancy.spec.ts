@@ -261,6 +261,47 @@ describe('issue #10: flavour restore must not re-enter the theme/change dispatch
   })
 })
 
+describe('0.3.0 / cordis 4.2: a throwing theme/change listener must not fail the caller', () => {
+  beforeEach(() => localStorage.clear())
+  afterEach(() => localStorage.clear())
+
+  it('keeps setTheme() from surfacing the restore listener\'s own failure', async () => {
+    const ctx = new Context()
+    const themeHost = makeThemeHost({ value: undefined })
+    const theme = makeThemeRuntime(ctx, themeHost)
+    ctx.provide('theme', theme)
+    ctx.provide('slots', { inject: () => () => {}, register: () => () => {} })
+    ctx.provide('locale', { register: () => () => {}, addLanguage: () => () => {}, bind: () => (key: string) => key })
+    const sss = makeSettingsScope()
+    ctx.provide('settingsScope', sss.service as never)
+
+    localStorage.setItem(FLAVOR_STORAGE_KEY, 'catppuccin-latte')
+    apply(ctx)
+    await new Promise((r) => setTimeout(r, 10))
+
+    // A dispatch asks the runtime for its snapshot twice: once by the emitter
+    // itself (the double builds the payload) and once inside our restore
+    // listener. Break only the SECOND read — that is "the listener body threw".
+    // cordis 4.2 runs every listener and then rethrows as an AggregateError out
+    // of setTheme(); on the boot path that is entry FAILED plus the desktop's
+    // disableAllPlugins() rescue. Guarded, it is one console.warn.
+    const real = theme.getTheme.bind(theme)
+    let reads = 0
+    theme.getTheme = () => {
+      reads += 1
+      if (reads > 1) throw new Error('snapshot unavailable')
+      return real()
+    }
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(() => theme.setTheme('dark')).not.toThrow()
+    expect(warn.mock.calls.map((call) => String(call[0])).join(' ')).toContain(
+      'theme restore listener skipped',
+    )
+    warn.mockRestore()
+    theme.getTheme = real
+  })
+})
+
 describe('issue #15: the client boots on either settings seam', () => {
   beforeEach(() => localStorage.clear())
   afterEach(() => localStorage.clear())

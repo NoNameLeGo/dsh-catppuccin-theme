@@ -52,6 +52,7 @@ import { CATPPUCCIN_FLAVORS, type CatppuccinFlavorId, type CatppuccinFlavorInfo 
 import { clearBootPalette } from './boot-palette.ts'
 import { SHIKI_TOKENS } from './shiki-tokens.ts'
 import { GlassLayer } from './glass/glass-layer.ts'
+import { guardedListener } from './listener-guard.ts'
 import type { GlassRowInjected } from './glass/glass-row.tsx'
 import type { UpdateRowInjected } from './UpdateRow.tsx'
 import type { UpdateCheckPayload } from '../update-check.ts'
@@ -790,7 +791,10 @@ export function apply(ctx: ClientContext): void {
       scheduleRestore(desired)
     }
     applyDesired()
-    const disposer = ctx.on('theme/change', applyDesired)
+    // Issue #46-side note (0.3.0, cordis 4.2): a listener that throws now leaves
+    // the emitter as an AggregateError, and this listener runs inside our own
+    // `setTheme()` call from `apply()` — i.e. on the boot path. Guard it.
+    const disposer = ctx.on('theme/change', guardedListener('theme restore', applyDesired))
     const onStorage = (event: StorageEvent): void => {
       // Issue #36: another window toggled follow mode or its dark half. The
       // layer has to be rebuilt here — the flavour path below would call
