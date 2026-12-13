@@ -15,7 +15,7 @@
   （`appearance-selected-*`、`bg-presentation-stage`）与 5 个静态步
   （`neutral-bluish-55/-90/-310`、`violet-400/-600`）。审计发现 `palettes.ts` 其实停在
   `0.2.0-rc.2` 的基线、缺 42 条，但其中 40 条是 var 链、末端都落在已映射的 static 上，
-  **真正漏色的只有两族**：① `violet`（`chart-tools` = 输入卡那一行的上下文用量环、
+  **真正漏色的只有两族**：① `violet`（`chart-tools` = 点开输入卡那一行 `34%` 后分解面板里「工具」那一段、
   `hovercard-state-done`、`state-done-primary`）在四个风味里都退回上游紫；
   ② Latte 的 `illustration-*`（调度空状态插画）指向新档位 `bluish-55/90/310`，
   映射缺失时生成器的旧回退把它们画成 `text`——插画底色会从浅底变成近黑墨。

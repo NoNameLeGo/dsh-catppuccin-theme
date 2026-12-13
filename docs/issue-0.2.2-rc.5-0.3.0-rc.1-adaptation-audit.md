@@ -81,7 +81,7 @@ Catppuccin 上，**看不出缺口**。递归解析每个缺失别名的定义�
 
 | 缺口 | 受影响的 token | 上游表面（谁在消费） | 方案 |
 |---|---|---|---|
-| **violet 族 → 官方紫**（`#a78bfa` / `#7c3aed`） | `chart-tools`、`hovercard-state-done`、`state-done-primary` | **上下文用量环**（`dsh-client-ui-conversation/src/client/skeleton/InputBar.tsx:606` 渲染的 `ContextMeter`，就在输入卡这一行）、`Forge` 审阅页 / `ReviewPage` / `ChangeRequestOverview` 的「已完成」态、`dsh-timeline/src/client/timeline.css`、`slot-inspector` | **四个风味全中** |
+| **violet 族 → 官方紫**（`#a78bfa` / `#7c3aed`） | `chart-tools`、`hovercard-state-done`、`state-done-primary` | **`ContextMeter` 分解面板里「工具」那一段/色块**（点开输入卡那一行的 `34%` 才看得见——**环的弧线本身是 `--dsw-alias-label-tertiary`，不吃 `chart-tools`**，见 `ContextMeter.module.css` 的 `.fill`；`chart-tools` 只挂在 `.colorTools` → `--meter-tint` 上）、`Forge` 审阅页 / `ReviewPage` / `ChangeRequestOverview` 的「已完成」态、`dsh-timeline/src/client/timeline.css`、`slot-inspector` | **四个风味全中** |
 | **illustration 族 → 官方蓝灰**（`rgb(245,247,250)` / `rgb(202,210,219)`） | `illustration-background / -surface / -backing / -detail / -inset / -shadow` | `dsh-client-ui-schedule` 的 **TaskManagerPage 空状态插画**（唯一消费者，已 grep 确认） | **仅 Latte**——暗色方案里这族指向 `bluish-850/750/600/700`，我们**已经映射**，所以 Frappé/Macchiato/Mocha 不出问题 |
 
 明确**不算缺口**的两类，避免下次重查：
@@ -488,6 +488,12 @@ issue #46 那套「子串族 + 同族根守卫」是在**没有**这个钩子时
 所以 `--dsw-alias-chart-tools` 的落点应是 `#cba6f7`。
 ⚠️ **这条证据证明的是「加载了哪一份 token 表」，不是「画出来是什么颜色」**——颜色值仍是
 单测 + 0.3.0 真页 e2e 的口径；像素级观感（含 mica）没做。
+
+> **顺手纠正本文 §3.1.2 的一处措辞（同日，截图像素取证）**：`ContextMeter` 那个圆环的弧线是
+> `--dsw-alias-label-tertiary`（`ContextMeter.module.css` 的 `.fill`），**不吃 `chart-tools`**；
+> `chart-tools` 只挂在分解面板的 `.colorTools` → `--meter-tint` 上。实测桌面壳里环的像素是
+> `#8a8fa7` 一带（Mocha `label-tertiary` 与地面混合后的值），不是 mauve。所以「修好了」在界面上
+> 的入口是**点开那个百分比**，不是看环。
 
 ⚠️ **仍然没验的**：桌面壳的像素级观感与 mica、四风味 × 玻璃 × compat 全矩阵、
 §5.5 那六个新面板的观感、§5.6 外观页方块的实心化。这些仍是 §8 的口径。
