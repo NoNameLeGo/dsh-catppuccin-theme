@@ -478,8 +478,18 @@ issue #46 那套「子串族 + 同族根守卫」是在**没有**这个钩子时
   合成的 `[data-slot="conversation.composer.dock"] > [data-slot-item] > row` 里 row 被标注、
   锚点不被标注。
 
-⚠️ **仍然没验的**：桌面壳本身（运行时烧在 `resources\app.asar` 里换不了版本，而且本机该安装目录
-对 agent 进程不可见）、mica、四风味 × 玻璃 × compat 全矩阵、
+**桌面壳（2026-12-13 同日补验，非本轮 e2e 的一部分）**：把仓库 `link:` 进
+`~/.dsh/profiles/desktop`（宿主自带的 pnpm 11.28.5 装的——仓库里的 pnpm 10 会判 layout 不匹配
+并要求清空 `node_modules`）并重启后，`cordis_inspect` 的
+`client / Theme / listTokens` 在**活组合**里报出 **231 个 `--dsw-*`**（与 `palettes.ts` 的个数
+逐个对上）、8 条 0.3.0 新增 token 全在、而 0.7.5 里那条死键
+`--dsw-specific-sidebar-nav-item-hover` **缺席** ⇒ 桌面壳跑的确实是本仓库的 `0.7.6-beta.3`，
+不是 npm 的 `0.7.5`。风味仍是 `catppuccin-mocha`（profile patch 的 `config.flavor`），
+所以 `--dsw-alias-chart-tools` 的落点应是 `#cba6f7`。
+⚠️ **这条证据证明的是「加载了哪一份 token 表」，不是「画出来是什么颜色」**——颜色值仍是
+单测 + 0.3.0 真页 e2e 的口径；像素级观感（含 mica）没做。
+
+⚠️ **仍然没验的**：桌面壳的像素级观感与 mica、四风味 × 玻璃 × compat 全矩阵、
 §5.5 那六个新面板的观感、§5.6 外观页方块的实心化。这些仍是 §8 的口径。
 
 > 附注：本机 desktop 版**确实**已经是 `0.3.0-rc.1`（`cordis.inspect` 的
