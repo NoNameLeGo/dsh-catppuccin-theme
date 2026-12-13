@@ -77,8 +77,15 @@
      必须写成 `:not([class*='popover'] *)`（**同族**，别学跨族写法：那会连「popover 嵌在 dropdown 壳里」
      一起杀掉），**不要**用 `>`（根不总是挂载点的直接子元素，宿主改一层嵌套就静默失效）。连带结论：
      某条子串选择器如果**整族都在同一个含子串的容器里**，它永远匹配不到——这不是「等价写法」，是死代码，
-     该删（右侧栏 `[class*='panel']` 就是这样，删掉后展开态 3 层 blur → 1 层）。
-     护栏 = `tests/glass-css.spec.ts` 的 `paints the compat overlay RECIPES on each family root only (issue #46)`。
+    该删（右侧栏 `[class*='panel']` 就是这样，删掉后展开态 3 层 blur → 1 层）。
+    护栏 = `tests/glass-css.spec.ts` 的 `paints the compat overlay RECIPES on each family root only (issue #46)`。
+   - **⑪ 顶栏形态是几何开关，不是第二套材质（`glass.headerShape`，2026-12-13）。** 上游 0.3.0 把
+     会话顶栏重做成通栏带，皮肤的「独立磨砂卡 + `-95px` 滚动穿透」于是成了可选项。`flush` 状态
+     **只允许做减法**（`data-dsh-glass-header-flush` 把卡片族与位移一起关掉），**不许**给它补填充 /
+     模糊 / 圆角：没有东西从它下面穿过（推论 ①），而它透出的本来就是地面（`.root` 的板子已被擦掉）
+     ⇒ 涂一层就是再造一条上游没有的色带（#40 的反向版）。护栏 = `glass-css.spec.ts` 的
+     `session-header shape` 三条（其中「`flush` 状态不得有任何规则」是硬断言）；见
+     `docs/glass-header-shape.md`。
 5. **boot 关键路径上的注册一律走 `tolerantRegistration`（issue #23）。** entry 的 `apply()` 一同步抛错 → entry FAILED → 整个 `web boot` 中止（`web boot: N entry(s) did not activate`）→ 官方壳崩溃救援 `disableAllPlugins()` 把**所有**第三方插件关停；而 `ctx.effect` 是同步执行并原样 rethrow 的（`ctx.slots.inject` 在槽已声明时同样同步）。⇒ **凡在 apply 同步路径上调用外部注册表**（`ctx.locale.register/addLanguage`、`theme.register`、`ctx.slots.register`、宿主 `webServer.register`）都必须经 `src/registration-tolerance.ts` 的 `tolerantRegistration`：已知「他方已占用」形态（语言包抢 BCP 47 ID、双份安装抢路由/slot/theme id）静默跳过，其余 warn 后同样跳过——没有任何一项注册值得用户的全套插件陪葬。⚠️ **漏包在本地测不出来**：`tests/registration-tolerance.spec.ts` 只穿过已包好的调用路径，全仓库没有任何用例扫 `src/client/index.ts` 的调用点（2026-10-14 核实，此前此处写的「变异检查会红」不成立）——漏包只会在真机 boot 上暴露，所以新增注册点时必须手工对照上面这份调用面。
    **姊妹项：监听器也要围栏（cordis 4.2 / DSH 0.3.0 起，2026-12-13）**——`ctx.emit` 改成「跑完所有
    监听器、再抛 `AggregateError`」，而我们在 `apply()` 同步路径上调 `theme.setTheme(...)`，所以一个抛错的

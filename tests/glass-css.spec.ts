@@ -81,6 +81,12 @@ const rules = [...CSS.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}
   (match) => ({ selector: normalize(match[1] ?? ''), decls: match[2] ?? '' }),
 )
 
+/** The 2026-12-13 header-shape gate: `glass.headerShape: 'flush'` turns the
+ *  detached card family (and its scroll-under shift) off, leaving upstream's
+ *  own full-bleed bar. Every card rule must carry it — a rule that escapes the
+ *  gate draws the card back on top of the option. */
+const FLOAT_NOT_FLUSH = '[data-dsh-glass-float]:not([data-dsh-glass-header-flush])'
+
 /** The `backdrop-filter` value of a rule, if any. */
 const blurOf = (decls: string): string | undefined =>
   /(?:^|;)\s*backdrop-filter\s*:\s*([^;]+)/.exec(decls)?.[1]?.trim()
@@ -1410,7 +1416,9 @@ describe('the top-bar card selector stays off the page head (issue #21)', () => 
   // family must therefore read that same blank signal; the suffix is
   // CSS-module-stable and exists on both supported lines (0.1.7-rc.2 and
   // 0.2.0-rc.2 both emit `headerBlank`).
-  const BLANK_GUARD = ":not([class*='headerBlank'])"
+const BLANK_GUARD = ":not([class*='headerBlank'])"
+
+
 
   it('keeps the whole top-bar family off BLANK headers (issue: empty hero frame)', () => {
     const family = gated.filter((rule) =>
@@ -1432,9 +1440,9 @@ describe('the top-bar card selector stays off the page head (issue #21)', () => 
 
   it('guards the card recipe, its ::after decoration and the rail step (acceptance shape)', () => {
     for (const needle of [
-      "[data-dsh-glass-float] [data-phase] header:not([class*='headerBlank'])",
-      "[data-dsh-glass-float] [data-phase] header:not([class*='headerBlank'])::after",
-      "[data-dsh-glass-float] [data-dsh-glass-frame][data-sidebar-collapsed] [data-phase] header:not([class*='headerBlank'])",
+      `${FLOAT_NOT_FLUSH} [data-phase] header:not([class*='headerBlank'])`,
+      `${FLOAT_NOT_FLUSH} [data-phase] header:not([class*='headerBlank'])::after`,
+      `${FLOAT_NOT_FLUSH} [data-dsh-glass-frame][data-sidebar-collapsed] [data-phase] header:not([class*='headerBlank'])`,
     ]) {
       expect(
         rules.find((rule) => rule.selector === needle),
@@ -2055,9 +2063,9 @@ describe('floating-card gap (issue #31)', () => {
   const consumers: readonly { selector: string; property: string }[] = [
     { selector: "[data-dsh-glass-float] [class*='sidebarCol']", property: 'margin' },
     { selector: "[data-dsh-glass-float] [data-dsh-glass-frame][data-sidebar-collapsed] [class*='sidebarCol']", property: 'margin' },
-    { selector: "[data-dsh-glass-float] [data-phase] header:not([class*='headerBlank'])", property: 'margin' },
+    { selector: `${FLOAT_NOT_FLUSH} [data-phase] header:not([class*='headerBlank'])`, property: 'margin' },
     {
-      selector: "[data-dsh-glass-float] [data-dsh-glass-frame][data-sidebar-collapsed] [data-phase] header:not([class*='headerBlank'])",
+      selector: `${FLOAT_NOT_FLUSH} [data-dsh-glass-frame][data-sidebar-collapsed] [data-phase] header:not([class*='headerBlank'])`,
       property: 'margin-left',
     },
     { selector: '[data-dsh-glass-float] [data-dsh-glass-trajectory]', property: 'margin' },
@@ -2101,9 +2109,9 @@ describe('floating-card gap (issue #31)', () => {
     // reading column's padding (content width, which the reporter asked to keep)
     // and `padding-top: 107px` is the transcript's clearance under the floating
     // header (95px of card + 12px of air), not a card inset.
-    const header = ruleFor("[data-dsh-glass-float] [data-phase] header:not([class*='headerBlank'])")
+    const header = ruleFor(`${FLOAT_NOT_FLUSH} [data-phase] header:not([class*='headerBlank'])`)
     expect(declOf(header!.decls, 'max-width')).toContain('calc(100% - 32px)')
-    const scroll = ruleFor("[data-dsh-glass-float] [data-phase='active'] [data-conversation-scroll]")
+    const scroll = ruleFor(`${FLOAT_NOT_FLUSH} [data-phase='active'] [data-conversation-scroll]`)
     expect(declOf(scroll!.decls, 'padding-top')).toBe('107px')
   })
 
@@ -2796,5 +2804,44 @@ describe('OS preferences: reduced transparency and more contrast (2026-12-10)', 
     const base = rules.find((rule) => rule.selector === '[data-dsh-glass] body')
     expect(base, 'the material block disappeared').toBeDefined()
     expect(declOf(base!.decls, '--dsh-glass-rim-soft'), 'the 12% default drifted').toContain('12%')
+  })
+})
+
+describe('session-header shape (glass.headerShape, 2026-12-13)', () => {
+  // The option is a pure SUBTRACTION: `data-dsh-glass-header-flush` on <html>
+  // removes the detached-card family and the -95px scroll-under shift, and adds
+  // nothing of its own, so the flush state is upstream's bar with our palette
+  // and ground showing through (the conversation root's plate is already
+  // erased). Two ways to break that, both locked here:
+  //   1. a card rule that forgets the gate → the card comes back on top of the
+  //      option, which is the exact thing it was added to turn off;
+  //   2. a rule that PAINTS in the flush state (fill / rim / blur) → a band
+  //      upstream does not have, i.e. the #40 colour-step bug again.
+  const headerPart = (selector: string): string[] =>
+    selector
+      .split(',')
+      .map((part) => part.trim())
+      .filter((part) => /\[data-phase\][^,]*header(?![\w-])/.test(part))
+
+  it('gates every top-bar card rule', () => {
+    const ungated = rules
+      .filter((rule) => headerPart(rule.selector).length > 0)
+      .filter((rule) => headerPart(rule.selector).some((part) => !part.includes('data-dsh-glass-header-flush')))
+      .map((rule) => rule.selector)
+    expect(ungated, 'a top-bar rule escapes the header-shape gate').toEqual([])
+  })
+
+  it('adds no paint of its own in the flush state', () => {
+    const positive = rules.filter((rule) => /(^|[^:(])\[data-dsh-glass-header-flush\]/.test(rule.selector))
+    expect(
+      positive.map((rule) => rule.selector),
+      'the flush state must be upstream\'s box — a rule of our own would paint a band upstream lacks',
+    ).toEqual([])
+  })
+
+  it('also gates the scroll-under shift (otherwise the transcript hides under a bar it no longer passes)', () => {
+    const scroll = rules.find((rule) => rule.selector.includes('[data-conversation-scroll]') && /margin-top\s*:\s*-95px/.test(rule.decls))
+    expect(scroll, 'the -95px shift disappeared').toBeDefined()
+    expect(scroll!.selector).toContain('data-dsh-glass-header-flush')
   })
 })

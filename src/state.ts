@@ -129,6 +129,21 @@ export interface GlassState {
   enabled: boolean
   /** Rendering mode. */
   mode: 'mica' | 'compat'
+  /**
+   * Session-header shape in mica mode (2026-12-13).
+   *
+   * `float` = the shipped look since 0.6: the top bar becomes a detached glass
+   * card that the transcript scrolls UNDER (the `-95px` shift). `flush` keeps
+   * upstream's own box — a full-bleed band with its 0.5px bottom border that the
+   * content never passes behind — and only the palette/ground applies.
+   *
+   * Why an option and not a flip: DSH 0.3.0 redesigned that bar as a flush band
+   * with a view-tab strip (对话/轨迹/…); the detached card now reads as a
+   * different product's chrome. Flipping the default would silently restyle
+   * every existing profile, so the shipped value stays `float` and the row
+   * exposes the choice. See `docs/glass-header-shape.md`.
+   */
+  headerShape: 'float' | 'flush'
   /** Glass blur radius, px (0-40). */
   blur: number
   /** Glass fill frost, 0-100. */
@@ -348,6 +363,7 @@ export const CARD_OVERLAY_DEFAULT = 100
 export const DEFAULT_GLASS: GlassState = {
   enabled: false,
   mode: 'mica',
+  headerShape: 'float',
   blur: 5,
   frost: 20,
   brightness: 50,
@@ -458,6 +474,9 @@ export function sanitizeState(input: unknown): CatppuccinState {
     : {}
   state.glass.enabled = glass.enabled === true
   state.glass.mode = glass.mode === 'compat' ? 'compat' : 'mica'
+  // 2026-12-13: header shape. Absent = the shipped detached card, so a document
+  // written before this option existed renders exactly what it rendered then.
+  state.glass.headerShape = glass.headerShape === 'flush' ? 'flush' : 'float'
   state.glass.blur = clampFinite(glass.blur, 0, 40, DEFAULT_GLASS.blur)
   state.glass.frost = clampFinite(glass.frost, 0, 100, DEFAULT_GLASS.frost)
   state.glass.brightness = clampFinite(glass.brightness, 0, 100, DEFAULT_GLASS.brightness)
@@ -520,6 +539,7 @@ export function isDefaultState(state: CatppuccinState): boolean {
     && state.followDark === expected.followDark
     && state.glass.enabled === expected.glass.enabled
     && state.glass.mode === expected.glass.mode
+    && state.glass.headerShape === expected.glass.headerShape
     && state.glass.blur === expected.glass.blur
     && state.glass.frost === expected.glass.frost
     && state.glass.brightness === expected.glass.brightness
@@ -585,6 +605,7 @@ export function settingsSectionsEqual(a: CatppuccinSettingsSection, b: Catppucci
     && a.followDark === b.followDark
     && a.glass.enabled === b.glass.enabled
     && a.glass.mode === b.glass.mode
+    && a.glass.headerShape === b.glass.headerShape
     && a.glass.blur === b.glass.blur
     && a.glass.frost === b.glass.frost
     && a.glass.brightness === b.glass.brightness
@@ -664,6 +685,7 @@ export function replayLocalChanges(
   carry('followDark')
   carryGlass('enabled')
   carryGlass('mode')
+  carryGlass('headerShape')
   carryGlass('blur')
   carryGlass('frost')
   carryGlass('brightness')

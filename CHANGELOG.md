@@ -81,6 +81,19 @@
 
 ### 改进
 
+- **玻璃行新增「顶栏」形态开关：悬浮卡 / 贴边（2026-12-13）**。DSH `0.3.0` 把会话顶栏重做成
+  通栏一条带（`min-height: 76px`、底部 `0.5px` 发线，标题行 + 视图页签都长在里面，内容从它下方
+  开始滚）；而本皮肤自 0.6 起把它做成**独立磨砂卡片**并让正文从下方穿过（`-95px` 位移）——
+  0.3.0 之后那张卡片读起来像另一个产品的壳。新增 `glass.headerShape`：`float`（出厂值，
+  0.6.x 的悬浮卡不变）/ `flush`（上游原样的通栏带，只上配色与地面）。
+  **`flush` 是纯减法**：`<html>` 挂 `data-dsh-glass-header-flush`，四条卡片规则与那条滚动位移
+  一起被 `:not()` 关掉，**不新增任何绘制**——没有东西从它下面穿过，`backdrop-filter` 在这里是
+  纯成本（规则 4 推论 ①）；而这条带子上游本来就没有填充（它透出 `.root` 的 `bg-base`，那块板子
+  早被玻璃层擦掉），所以 `flush` 自然透出地面，涂一层反倒会造出上游没有的色带。
+  护栏 = `tests/glass-css.spec.ts` 的 `session-header shape` 3 条（拆掉 `:not()` 门 → 4 红；
+  在 `flush` 状态加一条 `background` → 2 红）+ `tests/glass-layer.spec.ts` 2 条 + `tests/rows.spec.tsx`
+  2 条；字段按 issue #38 的 6 处清单补齐（`state.ts` / Host schema / `stateToMutateOps` /
+  glass-layer 镜像 / 行 UI + 7 语言 / 样式表）。方案与「没做的事」见 `docs/glass-header-shape.md`。
 - **设置页的「?」帮助改由官方 `Tooltip` 承载（2026-12-10）**。全插件四条设置行的说明
   以前都塞在原生 `title` 里：只有鼠标能触发（`title` **永远不会因为键盘聚焦而显示**）、
   要悬停约 1 秒、样式由系统绘制、触屏完全无效——而它承载的是每个旋钮唯一的解释。现在

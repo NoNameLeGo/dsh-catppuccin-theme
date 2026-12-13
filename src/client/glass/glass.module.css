@@ -390,7 +390,7 @@ html[data-dsh-glass-compat][data-windows-titlebar] [data-dsh-glass-frame] {
   position: static;
 }
 
-[data-dsh-glass-float] [data-phase='active'] [data-conversation-scroll] {
+[data-dsh-glass-float]:not([data-dsh-glass-header-flush]) [data-phase='active'] [data-conversation-scroll] {
   margin-top: -95px;
   padding-top: 107px;
 }
@@ -978,7 +978,19 @@ html[data-dsh-glass-float] [data-turn-trigger]:hover {
    The same guard rides the two sibling rules below (`::after` decoration and
    the collapsed-rail step) so a blank header stays byte-identical to stock:
    the rail must not nudge the corner toggle either. */
-[data-dsh-glass-float] [data-phase] header:not([class*='headerBlank']) {
+/* 2026-12-13 — `glass.headerShape` (docs/glass-header-shape.md).
+   DSH 0.3.0 redesigned this bar as a full-bleed band with a view-tab strip, and
+   the detached card below then reads as another product's chrome. The option is
+   a GEOMETRY gate, not a second recipe: `data-dsh-glass-header-flush` on <html>
+   switches off the card family (`:not()` on the four rules) and the `-95px`
+   scroll-under shift above, which leaves upstream's own box — full width, its
+   0.5px `border-l3` bottom, content never passing behind it. Nothing else is
+   needed for "colour + material": the conversation root's plate is already
+   erased (`[data-dsh-glass] [data-phase]` above), so the header simply shows
+   the ground, and the tokens do the rest. No fill and no blur on purpose —
+   with nothing scrolling under it a backdrop-filter would be pure cost
+   (rule ① in AGENTS.md), and a fill would paint a band upstream does not have. */
+[data-dsh-glass-float]:not([data-dsh-glass-header-flush]) [data-phase] header:not([class*='headerBlank']) {
   /* Width (2026-10-19, frame-language audit ⑤ — docs/frame-language-audit-
      2026-10-19.md). Upstream sizes the top bar and the composer with TWO
      unrelated rules: the header fills the column minus its own 2×16px margin,
@@ -1050,7 +1062,7 @@ html[data-dsh-glass-float] [data-turn-trigger]:hover {
   backdrop-filter: blur(var(--dsh-glass-blur, 14px));
 }
 
-[data-dsh-glass-float] [data-phase] header:not([class*='headerBlank'])::after {
+[data-dsh-glass-float]:not([data-dsh-glass-header-flush]) [data-phase] header:not([class*='headerBlank'])::after {
   display: none;
 }
 
@@ -1063,7 +1075,7 @@ html[data-dsh-glass-float] [data-turn-trigger]:hover {
    (`--dsh-chat-user-width` only exists in the active phase) and the rail needs
    a hard left inset, which `margin-inline: auto` cannot express. Reverting
    `max-width` here means the rail behaves exactly as before this change. */
-[data-dsh-glass-float] [data-dsh-glass-frame][data-sidebar-collapsed] [data-phase] header:not([class*='headerBlank']) {
+[data-dsh-glass-float]:not([data-dsh-glass-header-flush]) [data-dsh-glass-frame][data-sidebar-collapsed] [data-phase] header:not([class*='headerBlank']) {
   /* Reset the stretch added for the expanded state (2026-10-21): here the
      margins are fixed (28 / 16), not `auto`, so the box already stretches and
      `width: 100%` would add those 44px on top of the column width. */

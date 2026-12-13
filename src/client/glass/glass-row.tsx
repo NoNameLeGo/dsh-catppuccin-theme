@@ -32,6 +32,9 @@ export interface GlassRowInjected {
   setEnabled: (enabled: boolean) => void
   /** Set the rendering mode ('mica' floating cards or 'compat' stock layout). */
   setMode: (mode: 'mica' | 'compat') => void
+  /** Set the session-header shape ('float' card or upstream's 'flush' band;
+   *  mica mode only — compat already keeps the stock layout). */
+  setHeaderShape: (shape: 'float' | 'flush') => void
   /** Set the glass blur radius, px. */
   setBlur: (value: number) => void
   /** Set the glass frost amount, 0-100. */
@@ -189,9 +192,9 @@ const ADVANCED_ID = 'catppuccin-glass-advanced'
  * @param props - composed slot props.
  * @returns the settings row.
  */
-export function GlassRow({ t, getState, subscribe, setEnabled, setMode, setBlur, setFrost, setBrightness, setGap, setGlow, setGlowStrength, setGlowSize, setCardOverlay, resetDefaults, onPreviewMain }: GlassRowProps): React.JSX.Element {
+export function GlassRow({ t, getState, subscribe, setEnabled, setMode, setHeaderShape, setBlur, setFrost, setBrightness, setGap, setGlow, setGlowStrength, setGlowSize, setCardOverlay, resetDefaults, onPreviewMain }: GlassRowProps): React.JSX.Element {
   const state = useSyncExternalStore(subscribe, getState)
-  const { enabled, mode, blur, frost, brightness, gap, glow, glowStrength, glowSize, cardOverlay, dark } = state
+  const { enabled, mode, headerShape, blur, frost, brightness, gap, glow, glowStrength, glowSize, cardOverlay, dark } = state
 
   // The brightness knob only ever offers the half that makes sense for the
   // resolved scheme: dark mode darkens (0-50), light mode brightens (50-100).
@@ -256,6 +259,29 @@ export function GlassRow({ t, getState, subscribe, setEnabled, setMode, setBlur,
               )}
             </div>
             <div className={css.rowHint}>{t('glass.modeHint')}</div>
+            {/* 2026-12-13: the session header's shape. MICA ONLY — compat keeps
+                the stock layout already, so the pick has no meaning there (same
+                gating as the gap knob below). The control lives next to the mode
+                because both are LAYOUT decisions the settings page cannot show:
+                the header is not on this page, hence the same preview button. */}
+            {mode === 'mica' && (
+              <>
+                <div className={css.row}>
+                  <span className={css.rowLabel}>{t('glass.headerShape')}</span>
+                  <SegmentedControl
+                    id="catppuccin-glass-header-shape"
+                    label={t('glass.headerShape')}
+                    value={headerShape}
+                    options={[
+                      { value: 'float' as const, label: t('glass.headerFloat') },
+                      { value: 'flush' as const, label: t('glass.headerFlush') },
+                    ]}
+                    onChange={(next) => { setHeaderShape(next) }}
+                  />
+                </div>
+                <div className={css.rowHint}>{t('glass.headerHint')}</div>
+              </>
+            )}
             <div className={css.row}>
               <span className={css.rowLabel}>{t('glass.presets')}</span>
               <div className={css.presetGroup} role="group" aria-label={t('glass.presets')}>

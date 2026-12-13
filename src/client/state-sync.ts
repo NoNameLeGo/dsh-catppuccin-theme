@@ -300,6 +300,9 @@ function stateToMutateOps(state: CatppuccinState): SettingsPathOpView[] {
     { op: 'set', path: ['followDark'], value: section.followDark },
     { op: 'set', path: ['glass', 'enabled'], value: section.glass.enabled },
     { op: 'set', path: ['glass', 'mode'], value: section.glass.mode },
+    // 2026-12-13: header shape. Missing here is silent in the usual way — the
+    // document keeps `float` and the next adoption snaps the picker back.
+    { op: 'set', path: ['glass', 'headerShape'], value: section.glass.headerShape },
     { op: 'set', path: ['glass', 'blur'], value: section.glass.blur },
     { op: 'set', path: ['glass', 'frost'], value: section.glass.frost },
     { op: 'set', path: ['glass', 'brightness'], value: section.glass.brightness },

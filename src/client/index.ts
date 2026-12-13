@@ -1178,6 +1178,7 @@ export function apply(ctx: ClientContext): void {
     subscribe: (listener) => glass.subscribe(listener),
     setEnabled: (enabled) => { glass.setEnabled(enabled) },
     setMode: (mode) => { glass.setMode(mode) },
+    setHeaderShape: (shape) => { glass.setHeaderShape(shape) },
     setBlur: (blur) => { glass.setBlur(blur) },
     setFrost: (frost) => { glass.setFrost(frost) },
     setBrightness: (brightness) => { glass.setBrightness(brightness) },

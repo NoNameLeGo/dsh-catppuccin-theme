@@ -244,3 +244,28 @@ describe('GlassLayer storage-event wiring (audit F1)', () => {
     expect(body!.style.getPropertyValue('--dsh-glass-glow')).toBe('')
   })
 })
+
+describe('GlassLayer session-header shape (2026-12-13)', () => {
+  // `glass.headerShape` is a GEOMETRY switch: it only toggles the html attribute
+  // the stylesheet gates the detached card family on. The shipped value is
+  // `float`, so an untouched profile must come out with no attribute at all.
+  it('toggles data-dsh-glass-header-flush with the setting', () => {
+    const { ctx } = recordingCtx()
+    const layer = new GlassLayer(ctx)
+    layer.setEnabled(true)
+    expect(document.documentElement.hasAttribute('data-dsh-glass-header-flush')).toBe(false)
+    layer.setHeaderShape('flush')
+    expect(document.documentElement.getAttribute('data-dsh-glass-header-flush')).toBe('')
+    layer.setHeaderShape('float')
+    expect(document.documentElement.hasAttribute('data-dsh-glass-header-flush')).toBe(false)
+  })
+
+  it('drops the attribute when the layer is switched off', () => {
+    const { ctx } = recordingCtx()
+    const layer = new GlassLayer(ctx)
+    layer.setEnabled(true)
+    layer.setHeaderShape('flush')
+    layer.setEnabled(false)
+    expect(document.documentElement.hasAttribute('data-dsh-glass-header-flush')).toBe(false)
+  })
+})

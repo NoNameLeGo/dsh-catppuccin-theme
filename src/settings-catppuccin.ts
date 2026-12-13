@@ -99,6 +99,10 @@ export function catppuccinSchemaFields(): Record<string, Schema> {
     glass: Schema.object({
       enabled: Schema.boolean().default(DEFAULT_GLASS.enabled),
       mode: Schema.union(['mica', 'compat']).default(DEFAULT_GLASS.mode),
+      // 2026-12-13: the session-header shape (mica mode). Absent = the shipped
+      // detached card, so an untouched profile keeps the 0.6.x look. Same rule
+      // as every other field: the default here MUST equal `DEFAULT_GLASS`.
+      headerShape: Schema.union(['float', 'flush']).default(DEFAULT_GLASS.headerShape),
       blur: Schema.number().min(0).max(40).default(DEFAULT_GLASS.blur),
       frost: Schema.number().min(0).max(100).default(DEFAULT_GLASS.frost),
       brightness: Schema.number().min(0).max(100).default(DEFAULT_GLASS.brightness),

@@ -370,13 +370,14 @@ function makeGlassRow(state: {
   // hoisted ON PURPOSE: `useSyncExternalStore` needs a cached snapshot, and a
   // fresh object per call is an infinite re-render ("getSnapshot should be
   // cached") — every GlassRow test in this file breaks if this moves back inline.
-  const snapshot = { glow: false, gap: 12, glowStrength: 100, glowSize: 100, ...state }
+  const snapshot = { glow: false, gap: 12, glowStrength: 100, glowSize: 100, headerShape: 'float' as const, ...state }
   return {
     t,
     getState: () => snapshot,
     subscribe: () => () => {},
     setEnabled: vi.fn(),
     setMode: vi.fn(),
+    setHeaderShape: vi.fn(),
     setBlur: vi.fn(),
     setFrost: vi.fn(),
     setBrightness: vi.fn(),
@@ -612,13 +613,14 @@ describe('GlassRow knobs', () => {
     // The snapshot object must keep a stable identity: `useSyncExternalStore`
     // compares by reference and would re-render forever on a fresh object
     // (the same contract the real face honours via `overridesSnapshot`).
-    const state = { enabled: true, mode: 'mica' as const, blur: 14, frost: 20, brightness: 30, gap: 12, cardOverlay: 100, dark: true }
+    const state = { enabled: true, mode: 'mica' as const, headerShape: 'float' as const, blur: 14, frost: 20, brightness: 30, gap: 12, cardOverlay: 100, dark: true }
     const props = {
       t,
       getState: () => state,
       subscribe: () => () => {},
       setEnabled: vi.fn(),
       setMode: vi.fn(),
+      setHeaderShape: vi.fn(),
       setBlur: vi.fn(),
       setFrost: vi.fn(),
       setBrightness: vi.fn(),
@@ -949,5 +951,46 @@ describe('GlassRow advanced fold (2026-12-10)', () => {
     expect(target, 'the toggle points at nothing').toBeTruthy()
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-controls')).toBe(screen.getByRole('group', { name: t('glass.advanced') }).id)
+  })
+})
+
+describe('glass row: session-header shape (2026-12-13)', () => {
+  // The option exists because DSH 0.3.0 turned that bar into a full-bleed band
+  // and the skin's detached card now reads as another product's chrome. Two
+  // things must hold: the pick is only offered in mica mode (compat already
+  // keeps the stock layout, so a "shape" pick there would be a dead control),
+  // and both labels come from the dictionaries.
+  const renderWith = (state: Record<string, unknown>) => {
+    const snapshot = { enabled: true, blur: 5, frost: 20, brightness: 50, gap: 12, glow: false, glowStrength: 100, glowSize: 100, cardOverlay: 100, dark: true, headerShape: 'float' as const, ...state }
+    const props = {
+      t,
+      getState: () => snapshot,
+      subscribe: () => () => {},
+      setEnabled: vi.fn(),
+      setMode: vi.fn(),
+      setHeaderShape: vi.fn(),
+      setBlur: vi.fn(),
+      setFrost: vi.fn(),
+      setBrightness: vi.fn(),
+      setGap: vi.fn(),
+      setGlow: vi.fn(),
+      setGlowStrength: vi.fn(),
+      setGlowSize: vi.fn(),
+      setCardOverlay: vi.fn(),
+      resetDefaults: vi.fn(),
+    } as unknown as GlassRowProps
+    render(<GlassRow {...props} />)
+  }
+
+  it('offers the pick in mica mode, with both labels', () => {
+    renderWith({ mode: 'mica' })
+    expect(screen.getByText(t('glass.headerShape'))).toBeTruthy()
+    expect(screen.getByText(t('glass.headerFloat'))).toBeTruthy()
+    expect(screen.getByText(t('glass.headerFlush'))).toBeTruthy()
+  })
+
+  it('hides the pick in compat mode (the layout is already stock)', () => {
+    renderWith({ mode: 'compat' })
+    expect(screen.queryByText(t('glass.headerShape'))).toBeNull()
   })
 })

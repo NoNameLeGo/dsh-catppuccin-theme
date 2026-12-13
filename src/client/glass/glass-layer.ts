@@ -46,6 +46,10 @@ export const GLASS_FLOAT_ATTRIBUTE = 'data-dsh-glass-float'
 /** html attribute selecting the compatibility (stock-layout) rules. */
 export const GLASS_COMPAT_ATTRIBUTE = 'data-dsh-glass-compat'
 
+/** Set on <html> when the session header keeps upstream's flush band instead of
+ *  the skin's detached glass card (2026-12-13, `glass.headerShape`). */
+export const GLASS_HEADER_FLUSH_ATTRIBUTE = 'data-dsh-glass-header-flush'
+
 /** The knob-driven custom properties `applySettings()` publishes. They live on
  *  <html> (the stylesheet's root scope) and are MIRRORED onto <body> for one
  *  reason: the official desktop shell re-reads its native caption colour when
@@ -84,6 +88,12 @@ export const DEFAULT_ENABLED = DEFAULT_GLASS.enabled
 export interface GlassSettings {
   /** Rendering mode: mica (frosted floating cards) or the stock layout with a generic glass material. */
   mode: 'mica' | 'compat'
+  /**
+   * Session-header shape in mica mode (2026-12-13): `float` = the shipped
+   * detached glass card the transcript slides under; `flush` = upstream's own
+   * full-bleed band, palette/ground only. See `docs/glass-header-shape.md`.
+   */
+  headerShape: 'float' | 'flush'
   /** Glass backdrop blur radius, px. */
   blur: number
   /** Glass fill opacity, 0-100 (50 = the shipped look; drives the frost multiplier). */
@@ -153,6 +163,7 @@ export interface GlassRowState extends GlassSettings {
  */
 export const SETTINGS_DEFAULTS: GlassSettings = {
   mode: DEFAULT_GLASS.mode,
+  headerShape: DEFAULT_GLASS.headerShape,
   blur: DEFAULT_GLASS.blur,
   frost: DEFAULT_GLASS.frost,
   brightness: DEFAULT_GLASS.brightness,
@@ -207,6 +218,9 @@ const NUMERIC_STORAGE_KEYS: readonly string[] = Object.values(NUMERIC_KEYS)
 
 const MODE_KEY = 'dsh.catppuccin.glass.mode'
 
+/** localStorage key of the session-header shape (2026-12-13). */
+const HEADER_SHAPE_KEY = 'dsh.catppuccin.glass.headerShape'
+
 /** localStorage key of the ground-glow switch (issue #26). */
 const GLOW_KEY = 'dsh.catppuccin.glass.glow'
 
@@ -247,10 +261,28 @@ function readMode(): 'mica' | 'compat' {
   }
 }
 
+/** Read the session-header shape ('float' or 'flush'). */
+function readHeaderShape(): 'float' | 'flush' {
+  try {
+    return localStorage.getItem(HEADER_SHAPE_KEY) === 'flush' ? 'flush' : 'float'
+  } catch {
+    return 'float'
+  }
+}
+
 /** Persist the rendering mode. */
 function writeMode(value: 'mica' | 'compat'): void {
   try {
     localStorage.setItem(MODE_KEY, value)
+  } catch {
+    /* in-memory state still applies */
+  }
+}
+
+/** Persist the session-header shape. */
+function writeHeaderShape(value: 'float' | 'flush'): void {
+  try {
+    localStorage.setItem(HEADER_SHAPE_KEY, value)
   } catch {
     /* in-memory state still applies */
   }
@@ -347,7 +379,12 @@ export class GlassLayer {
         else if (event.key === GLASS_ENABLED_KEY) {
           this.enabled = readEnabled()
           this.sync()
-        } else if (event.key === MODE_KEY || event.key === GLOW_KEY || NUMERIC_STORAGE_KEYS.includes(event.key)) {
+        } else if (
+          event.key === MODE_KEY
+          || event.key === HEADER_SHAPE_KEY
+          || event.key === GLOW_KEY
+          || NUMERIC_STORAGE_KEYS.includes(event.key)
+        ) {
           this.reloadSettings()
           if (this.enabled) this.applySettings()
           this.publish()
@@ -397,6 +434,7 @@ export class GlassLayer {
     return {
       enabled: this.enabled,
       mode: this.settings.mode,
+      headerShape: this.settings.headerShape,
       blur: this.settings.blur,
       frost: this.settings.frost,
       brightness: this.settings.brightness,
@@ -415,6 +453,7 @@ export class GlassLayer {
     this.enabled = remote.enabled
     this.settings = {
       mode: remote.mode === 'compat' ? 'compat' : 'mica',
+      headerShape: remote.headerShape === 'flush' ? 'flush' : 'float',
       blur: clampSetting('blur', remote.blur),
       frost: clampSetting('frost', remote.frost),
       brightness: clampSetting('brightness', remote.brightness),
@@ -426,6 +465,7 @@ export class GlassLayer {
     }
     writeEnabled(this.enabled)
     writeMode(this.settings.mode)
+    writeHeaderShape(this.settings.headerShape)
     writeSetting('blur', this.settings.blur)
     writeSetting('frost', this.settings.frost)
     writeSetting('brightness', this.settings.brightness)
@@ -450,6 +490,19 @@ export class GlassLayer {
     if (value === this.settings.mode) return
     this.settings.mode = value
     writeMode(value)
+    if (this.enabled) this.applySettings()
+    this.publish()
+  }
+
+  /** Set the session-header shape ('float' card or upstream's 'flush' band). */
+  setHeaderShape(value: 'float' | 'flush'): void {
+    if (value === this.settings.headerShape) return
+    this.settings.headerShape = value
+    try {
+      localStorage.setItem(HEADER_SHAPE_KEY, value)
+    } catch {
+      /* in-memory state still applies for this tab */
+    }
     if (this.enabled) this.applySettings()
     this.publish()
   }
@@ -553,6 +606,7 @@ export class GlassLayer {
   resetDefaults(): void {
     this.settings = { ...SETTINGS_DEFAULTS }
     writeMode(this.settings.mode)
+    writeHeaderShape(this.settings.headerShape)
     writeSetting('blur', this.settings.blur)
     writeSetting('frost', this.settings.frost)
     writeSetting('brightness', this.settings.brightness)
@@ -569,6 +623,7 @@ export class GlassLayer {
   private reloadSettings(): void {
     this.settings = {
       mode: readMode(),
+      headerShape: readHeaderShape(),
       blur: readSetting('blur'),
       frost: readSetting('frost'),
       brightness: readSetting('brightness'),
@@ -651,6 +706,16 @@ export class GlassLayer {
     const compat = this.settings.mode === 'compat'
     document.documentElement.toggleAttribute(GLASS_FLOAT_ATTRIBUTE, !compat)
     document.documentElement.toggleAttribute(GLASS_COMPAT_ATTRIBUTE, compat)
+    // Session-header shape (2026-12-13): the float header recipe (detached
+    // card + the -95px scroll-under shift) is skipped while this attribute is
+    // on, which leaves upstream's own full-bleed band in place — palette and
+    // ground still apply, because those come from the tokens, not from the
+    // card rule. Only meaningful in mica mode; compat already keeps the stock
+    // layout, so the attribute is harmless there.
+    document.documentElement.toggleAttribute(
+      GLASS_HEADER_FLUSH_ATTRIBUTE,
+      this.settings.headerShape === 'flush',
+    )
 
     // Desktop caption sync (2026-10-16): the official shell re-reads its native
     // caption colour only when <body>'s style attribute (or the <head> subtree)
@@ -675,6 +740,7 @@ export class GlassLayer {
     document.documentElement.removeAttribute(GLASS_ATTRIBUTE)
     document.documentElement.removeAttribute(GLASS_FLOAT_ATTRIBUTE)
     document.documentElement.removeAttribute(GLASS_COMPAT_ATTRIBUTE)
+    document.documentElement.removeAttribute(GLASS_HEADER_FLUSH_ATTRIBUTE)
     for (const node of document.querySelectorAll('[data-dsh-glass-fade]')) node.remove()
     this.seamDisposer?.()
     this.seamDisposer = undefined

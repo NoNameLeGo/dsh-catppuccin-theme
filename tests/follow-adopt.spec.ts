@@ -46,6 +46,7 @@ const NON_DEFAULT_SECTION: CatppuccinSettingsSection = {
   glass: {
     enabled: true,
     mode: 'compat',
+    headerShape: 'flush',
     blur: 7,
     frost: 33,
     brightness: 66,
