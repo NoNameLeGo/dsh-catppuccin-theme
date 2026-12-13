@@ -1187,6 +1187,8 @@ export function apply(ctx: ClientContext): void {
     setGlowStrength: (glowStrength) => { glass.setGlowStrength(glowStrength) },
     setGlowSize: (glowSize) => { glass.setGlowSize(glowSize) },
     setCardOverlay: (cardOverlay) => { glass.setCardOverlay(cardOverlay) },
+    setHeaderWidth: (headerWidth) => { glass.setHeaderWidth(headerWidth) },
+    setHeaderWidthPx: (headerWidthPx) => { glass.setHeaderWidthPx(headerWidthPx) },
     resetDefaults: () => { glass.resetDefaults() },
   })
 

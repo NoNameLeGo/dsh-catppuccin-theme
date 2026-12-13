@@ -8,7 +8,34 @@
 
 ## [Unreleased]
 
+### 新增
+
+- **「顶栏宽度」旋钮：顶栏（会话标题卡）可以跟正文联动，也可以自己定宽（2026-12-13）**。
+  设置里多了一行 **跟随正文 / 自定义**：`跟随正文`（默认）＝顶栏与消息正文字栏等宽，拖正文栏左右
+  两侧的抓手时顶栏一起变；`自定义`＝固定在 **480–2400 px** 的某个值，可以比正文更宽（正文栏自身有
+  上限，标题卡不必被它卡住）。**仅云母**：兼容模式的顶栏是宿主原版平条，没有卡片几何，旋钮在那里
+  会是个「看着能动、其实不动」的死控件，所以按模式隐藏。两个字段分开而不是「0 = 跟随」——设置 seam
+  把「解析成出厂默认」当作「用户还没选过」，哨兵会把所有合法的自定义值都读成「没选过」。
+  护栏 = `tests/rows.spec.tsx` 的 `GlassRow header width (2026-12-13)`（3 条）+
+  `tests/glass-layer.spec.ts` 的变量发布组。方案与取证见 `docs/header-width-follow.md`。
+
 ### 修复
+
+- **顶栏卡不再「拖着正文却纹丝不动」（2026-12-13）**。DSH `0.3.0-rc.1` 换了宽度变量的座位：
+  `ConversationWidthControls.publishWidths()` 现在把 `--dsh-chat-user-width` /
+  `--dsh-conversation-column-width` 写在 `[data-conversation-content]`（正文那层）**自身**上，
+  而顶栏 `<header>` 是它的**兄弟节点**——CSS 自定义属性只沿祖先链继承，兄弟之间不通，
+  于是顶栏的三条 `var(...)` 全部落到 fallback，永远停在 `clamp(680px, 列宽×64%, 920px)`，
+  实测就是报告人看到的「顶栏比正文窄一截、拖正文它不动」。修法分两步：① 新增
+  `src/client/glass/glass-header-width.ts`，把这两个内联变量镜像到 `[data-phase]` 根
+  （顶栏的父母）上、换成插件自己的名字，拖拽每帧一次 `requestAnimationFrame` 合并，
+  宿主用 `removeProperty` 时镜像也移除（空值会赢下 fallback 链、把卡压成 0 宽）；
+  ② 顶栏的 `max-width` 改成四段链（自定义旋钮 → 镜像正文宽 → 宿主本名 → fallback），
+  fallback 也从 1500px 哨兵改成吃镜像的**列宽**，于是没拖过的用户第一次就落在真实阅读宽度上。
+  轨迹面板只跟到同一份 follow fallback，**刻意不读**自定义旋钮（`custom` 的意义就是让标题卡比正文宽，
+  把轨迹一起拖宽等于把这个错位又对齐回去）。护栏 = `tests/glass-header-width.spec.ts`（7 条；
+  把 `closest(PHASE_SELECTOR)` 改坏 → 5 条红）+ `tests/glass-css.spec.ts` 的 ⑤ 改写版
+  （把变量名拼错 → 红）+ `tests/state.spec.ts` 的 sanitize 组（去掉 px clamp → 红）。
 
 - **适配 DSH `0.3.0-rc.1`：补上 token 表的两处真缺口（2026-12-13）**。上游这一版把
   `design-platform.css` 从 237 条扩到 240 条声明、`body` 块 228 → 231，新增 3 个别名

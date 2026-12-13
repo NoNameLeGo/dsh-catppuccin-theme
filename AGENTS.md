@@ -60,7 +60,7 @@
    旧的 `bluishPlan[step] ?? 'text'` 正是 0.3.0 差点把 Latte 插画底色画成近黑墨、并把
    四个风味的紫色全塌成 `text` 的原因（`docs/issue-0.2.2-rc.5-0.3.0-rc.1-adaptation-audit.md` §3.1.3）。
 3. **对比度问题先换手段，再换颜色**：第一步永远是不换色相的调整——混色目标（`base` → `crust`）与层级档位（先例：issue #7、issue #11、VV）。仍不达标时按规则 1 的例外流程偏离并记录：已有两个**记录在案的有意偏离**——① Latte `--dsw-static-blue-900`：该步被 DSH 当作浅色徽章（hero「预览版」）上的**文字**用，通用浅色计划把它混向 `base` 会洗成淡色，故改混向 `text`（`generate-palettes.mjs` 内有完整注释）；② `brand-primary` 整族：DSH 官方品牌蓝与 Catppuccin 主题冲突，直接重映射为风味蓝（生成器头部注释说明）。
-4. **玻璃层不得改变配色语义。** 玻璃只动 alpha / blur / rim / shadow，外加 #25 起的**地面氛围场**（同色系 wash + 柔光斑，纯 CSS、token 生成、随开关进出；#32 起光斑另有强度倍数 `--dsh-glass-glow-strength` 与半径倍数 `--dsh-glass-glow-size`，两个倍数只在 `background` 里内联使用、**wash 三层 stop 不参与**，`at x y` 座位不开放）；开关关闭时必须回到与官方色板逐 token 一致的纯色形态。**下面十条推论都是踩过的坑——动手前先读对应 `docs/`（实测数字与取证过程都在那，这里只留判定问句与护栏）。**
+4. **玻璃层不得改变配色语义。** 玻璃只动 alpha / blur / rim / shadow，外加 #25 起的**地面氛围场**（同色系 wash + 柔光斑，纯 CSS、token 生成、随开关进出；#32 起光斑另有强度倍数 `--dsh-glass-glow-strength` 与半径倍数 `--dsh-glass-glow-size`，两个倍数只在 `background` 里内联使用、**wash 三层 stop 不参与**，`at x y` 座位不开放）；开关关闭时必须回到与官方色板逐 token 一致的纯色形态。**下面十二条推论都是踩过的坑——动手前先读对应 `docs/`（实测数字与取证过程都在那，这里只留判定问句与护栏）。**
    - **① 地面之上的面不加 blur（#13 / #25）。** 地面是受控**低频场**（周期几百 px 的渐变，`blur(≤40px)` 对它近似恒等）⇒ 加 `backdrop-filter` 填充逐像素不变，代价是 Chromium 每帧回读 backdrop（半径不参与，`will-change`/`contain` 绕不开）。**新增 blur 前先问一句「这个面背后是不是只有『地面』这一层」**；已知副作用不是降级，而是面变成合成层后**面内文字重抗锯齿**。护栏 = `glass-css.spec.ts` 的双向断言（地面之上的面不得有 blur / 覆盖移动内容的必须保留）。
    - **② `--dsh-glass-ambience` 的加权必须内联在 `background` 里（#25）。** 只存进中间 custom property 时，亮度变化后经中间变量的 wash 加权**不重算**（Chromium 失效传播不可靠），亮度拉满也塌缩不回纯白 / 纯黑。护栏 = `ground ambience (issue #25)` 三组。
    - **③ 托管浮层别把 blur 加在容器上（#19）。** 带 `backdrop-filter` 的元素是后代的 **backdrop root**，后代只读得到它自己画的那层 ⇒ 材质整体搬到容器内部的 `::before` 材质面（**填充 + blur 都要搬**），容器本体零绘制；`isolation: isolate` **不是** backdrop root，可放心用。护栏 = `backdrop-root hygiene`；手法见 `docs/issue-19-palette-blur.md`。
@@ -86,6 +86,15 @@
      ⇒ 涂一层就是再造一条上游没有的色带（#40 的反向版）。护栏 = `glass-css.spec.ts` 的
      `session-header shape` 三条（其中「`flush` 状态不得有任何规则」是硬断言）；见
      `docs/glass-header-shape.md`。
+   - **⑫ 兄弟节点之间读不到自定义属性（2026-12-13）。** CSS 自定义属性只沿**祖先链**继承，
+     兄弟之间不通、`::before` 也不通。DSH `0.3.0-rc.1` 把正文的宽度变量从 `[data-phase]` 根
+     **搬到了 `[data-conversation-content]` 自身**（`publishWidths()` 由 `container.parentElement`
+     改成 `container`），而顶栏 `<header>` 是它的兄弟 ⇒ 顶栏卡「拖着正文却纹丝不动」，静默退到
+     fallback，谁都没报错。⇒ **凡「读另一个盒子的尺寸 / 变量」，先确认那个值落在本文元素的
+     祖先链上**；落在兄弟上就必须在 JS 里镜像（`src/client/glass/glass-header-width.ts`：拖拽只改
+     内联 `style`，所以观察器要带 `attributes`；宿主 `removeProperty` 时镜像也要移除，**空值会赢下
+     `var()` fallback 链**）。宿主改结构时这条不会报错、只会悄悄失效——真机复验要顺带确认联动还在。
+     护栏 = `tests/glass-header-width.spec.ts`；文档 `docs/header-width-follow.md`。
 5. **boot 关键路径上的注册一律走 `tolerantRegistration`（issue #23）。** entry 的 `apply()` 一同步抛错 → entry FAILED → 整个 `web boot` 中止（`web boot: N entry(s) did not activate`）→ 官方壳崩溃救援 `disableAllPlugins()` 把**所有**第三方插件关停；而 `ctx.effect` 是同步执行并原样 rethrow 的（`ctx.slots.inject` 在槽已声明时同样同步）。⇒ **凡在 apply 同步路径上调用外部注册表**（`ctx.locale.register/addLanguage`、`theme.register`、`ctx.slots.register`、宿主 `webServer.register`）都必须经 `src/registration-tolerance.ts` 的 `tolerantRegistration`：已知「他方已占用」形态（语言包抢 BCP 47 ID、双份安装抢路由/slot/theme id）静默跳过，其余 warn 后同样跳过——没有任何一项注册值得用户的全套插件陪葬。⚠️ **漏包在本地测不出来**：`tests/registration-tolerance.spec.ts` 只穿过已包好的调用路径，全仓库没有任何用例扫 `src/client/index.ts` 的调用点（2026-10-14 核实，此前此处写的「变异检查会红」不成立）——漏包只会在真机 boot 上暴露，所以新增注册点时必须手工对照上面这份调用面。
    **姊妹项：监听器也要围栏（cordis 4.2 / DSH 0.3.0 起，2026-12-13）**——`ctx.emit` 改成「跑完所有
    监听器、再抛 `AggregateError`」，而我们在 `apply()` 同步路径上调 `theme.setTheme(...)`，所以一个抛错的

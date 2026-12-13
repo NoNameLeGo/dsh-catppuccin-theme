@@ -930,24 +930,63 @@ describe('frame language: one rim ladder, one shadow language (2026-10-19 audit)
     expect(trajectory!.decls).toMatch(/margin\s*:\s*8px auto var\(--dsh-glass-gap,\s*12px\)/)
   })
 
-  it('⑤ keeps the two copies of the reading-column cap identical', () => {
+  it('⑤ keeps the header’s FOLLOW cap and the trajectory cap identical', () => {
     // The header and the trajectory panel cannot read one custom property (the
     // issue #25 invalidation note in glass.module.css), so the expression is
     // copied by hand. A copy that drifts is exactly the misalignment ⑤ set out
     // to remove — and it would only surface once the column is dragged or the
     // 轨迹 tab is opened, which no unit test renders. Pin the copy itself.
+    //
+    // 2026-12-13: the two caps are no longer textually equal, because the header
+    // gained an OPTIONAL outer override (`--dsh-glass-header-width`, the
+    // `custom` knob) that exists precisely to let the top bar be wider than the
+    // transcript. The invariant is now: header = `min(var(override, FOLLOW),
+    // clamp)` and trajectory = `min(FOLLOW, clamp)`, with the follow branch
+    // byte-identical, and the override appearing on the header only (dragging
+    // the trajectory panel along would rebuild the alignment the override is
+    // meant to break).
     const header = rules.find(
       (rule) =>
         rule.selector.includes("[data-phase] header:not([class*='headerBlank'])") &&
         !rule.selector.includes('sidebar-collapsed'),
     )
     const trajectory = rules.find((rule) => rule.selector.includes('[data-dsh-glass-trajectory]'))
-    const cap = declOf(header!.decls, 'max-width')
-    expect(cap, 'the header lost its reading-column cap').toBeDefined()
+    const headerCap = declOf(header!.decls, 'max-width')
+    expect(headerCap, 'the header lost its reading-column cap').toBeDefined()
+    const trayCap = declOf(trajectory!.decls, 'max-width')
+    expect(trayCap, 'the trajectory panel lost its reading-column cap').toBeDefined()
+
+    /** Top-level argument list of a `fn(a, b)` value (nested commas ignored). */
+    const fnArgs = (value: string): string[] => {
+      const body = value.slice(value.indexOf('(') + 1, value.lastIndexOf(')'))
+      const args: string[] = []
+      let depth = 0
+      let start = 0
+      for (let index = 0; index < body.length; index += 1) {
+        const char = body[index]
+        if (char === '(') depth += 1
+        else if (char === ')') depth -= 1
+        else if (char === ',' && depth === 0) {
+          args.push(normalize(body.slice(start, index)))
+          start = index + 1
+        }
+      }
+      args.push(normalize(body.slice(start)))
+      return args
+    }
+
+    const [headerOverride, headerClamp] = fnArgs(headerCap!)
+    const [follow, trayClamp] = fnArgs(trayCap!)
+    expect(normalize(headerClamp!), 'the header lost its column clamp').toBe('calc(100% - 32px)')
+    expect(normalize(trayClamp!), 'the trajectory lost its column clamp').toBe('calc(100% - 32px)')
+    const overrideArgs = fnArgs(headerOverride!)
+    expect(overrideArgs[0], 'the header override must be the outermost branch').toBe('--dsh-glass-header-width')
     expect(
-      declOf(trajectory!.decls, 'max-width'),
-      'the header and the trajectory panel no longer share one cap',
-    ).toBe(cap)
+      normalize(overrideArgs[1] ?? ''),
+      'the header and the trajectory panel no longer share one follow cap',
+    ).toBe(normalize(follow!))
+    expect(follow, 'the follow branch must still track the host width').toContain('--dsh-glass-body-width')
+    expect(trayCap, 'the trajectory panel must NOT follow the header override').not.toContain('--dsh-glass-header-width')
   })
 })
 

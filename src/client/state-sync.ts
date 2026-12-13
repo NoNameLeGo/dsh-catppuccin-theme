@@ -321,6 +321,12 @@ function stateToMutateOps(state: CatppuccinState): SettingsPathOpView[] {
     // Issue #41 material half: the card-inner panel fill rides the same list.
     // Missing here snaps the slider back to 100 a second after every drag.
     { op: 'set', path: ['glass', 'cardOverlay'], value: section.glass.cardOverlay },
+    // 2026-12-13: the session header card's width pair (mode + px). Same rule as
+    // every knob above — a field missing here is never written, the document
+    // keeps its schema default, and the next adoption snaps the mode back to
+    // `follow` / the px back to 920 a beat after the change.
+    { op: 'set', path: ['glass', 'headerWidth'], value: section.glass.headerWidth },
+    { op: 'set', path: ['glass', 'headerWidthPx'], value: section.glass.headerWidthPx },
     // Issue #26: the ground-glow switch is part of the durable section like every
     // other knob. MISSING HERE IS SILENT: the write simply never carries the
     // field, the document keeps its schema default, and the client's next

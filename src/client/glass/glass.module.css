@@ -1006,11 +1006,21 @@ html[data-dsh-glass-float] [data-turn-trigger]:hover {
      custom property — the issue #25 trap: a value that travels through an
      intermediate property is not guaranteed to recompute when its inputs move,
      and `--dsh-chat-user-width` moves on every drag frame.
-     `--dsh-chat-user-width` / `--dsh-conversation-column-width` are written
-     inline on THIS element's own box (`publishWidths()` uses
-     `container.parentElement`, i.e. the `[data-phase]` root), so the header
-     inherits them; `.body` is a SIBLING, which is why
-     `--dsh-composer-card-max-width` cannot be read here.
+      ⚠️ 2026-12-13 — the seat of those two variables MOVED and this comment was
+      wrong the day it was written. On 0.2.0-rc.2 / 0.2.1-rc.2 `publishWidths()`
+      wrote them on `container.parentElement` (the `[data-phase]` root), which is
+      the header's own parent, so the header inherited them. DSH 0.3.0's
+      `ConversationWidthControls.publishWidths()` writes them on `container`
+      itself — the `[data-conversation-content]` body, a SIBLING of the header —
+      and CSS cannot read a sibling's custom property: the header fell through to
+      the static `clamp()` and stopped following a transcript drag (reported as
+      "调了正文部分是不会改变标题栏的宽度的"). The mirror in
+      `src/client/glass/glass-header-width.ts` republishes both values on the
+      phase root as `--dsh-glass-body-width` / `--dsh-glass-column-width`, and
+      the fallback chain below reads those FIRST. The host names stay in the
+      chain for hosts that publish on the root (and for `.body`'s own subtree,
+      which still inherits the width from itself). `--dsh-composer-card-max-width`
+      still cannot be read here — it lives on `.body` and is not published twice.
      Fallback: 1500px as the sentinel column makes the clamp return 920 (the
      design cap) when a host predates the width axis, and `min(…, 100% - 32px)`
      keeps today's geometry on a narrow column.
@@ -1045,12 +1055,32 @@ html[data-dsh-glass-float] [data-turn-trigger]:hover {
      literal: it is the reading column's padding, i.e. content width, which the
      knob must not move. */
   margin: var(--dsh-glass-gap, 12px) auto 0;
+  /* 2026-12-13: four-step chain, outermost first —
+     ① `--dsh-glass-header-width` — the `custom` knob (`setHeaderWidthPx`), which
+        is the answer to "I want the bar wider than the transcript".
+     ② `--dsh-glass-body-width` — the mirror of the host's dragged reading width.
+     ③ `--dsh-chat-user-width` — the host's own name, for the hosts that publish
+        it on this element's subtree (and for the `.body` descendants).
+     ④ the static fallback, now fed by the mirrored COLUMN width instead of a
+        1500px sentinel, so an untouched profile lands on the real reading
+        width rather than on the 920px design cap.
+     The last clamp to `100% - 32px` stays on the outside of all four. */
   max-width: min(
-    calc(
-      var(
-          --dsh-chat-user-width,
-          clamp(680px, calc(var(--dsh-conversation-column-width, 1500px) * 0.64), 920px)
-        ) + 32px
+    var(
+      --dsh-glass-header-width,
+      calc(
+        var(
+            --dsh-glass-body-width,
+            var(
+              --dsh-chat-user-width,
+              clamp(
+                680px,
+                calc(var(--dsh-glass-column-width, var(--dsh-conversation-column-width, 1500px)) * 0.64),
+                920px
+              )
+            )
+          ) + 32px
+      )
     ),
     calc(100% - 32px)
   );
@@ -1525,11 +1555,18 @@ html[data-dsh-glass-float] [data-turn-trigger]:hover {
    composer-overlay])`), so the transcript is not behind it — its backdrop is
    the solid ground again. ---------- */
 [data-dsh-glass-float] [data-dsh-glass-trajectory] {
-  /* Same cap as the header card (2026-10-19, audit ⑤): the trajectory view is
-     the third box that floats in this column, so it follows the reading column
-     too — otherwise narrowing only the header would trade one misalignment for
-     another the moment the 轨迹 tab is opened. Same inline expression as the
-     header rule; see the note there for why it is not a custom property. */
+  /* Same cap as the header card's FOLLOW branch (2026-10-19, audit ⑤): the
+     trajectory view is the third box that floats in this column, so it follows
+     the reading column too — otherwise narrowing only the header would trade one
+     misalignment for another the moment the 轨迹 tab is opened. Same inline
+     expression as the header rule, INCLUDING the 2026-12-13 mirror wrapper (this
+     panel is a descendant of the conversation body, so it could read the host
+     name directly, but the two copies must stay textually comparable — the spec
+     pins `trajectory cap === header follow branch`).
+     It deliberately does NOT read `--dsh-glass-header-width`: the `custom`
+     header width is a header-only override (the user asked for a bar that can be
+     wider than the transcript), and dragging the trajectory panel along with it
+     would re-introduce an alignment the override exists to break on purpose. */
   /* Issue #31: the BOTTOM margin (window edge below the card) rides the gap
      knob; the 8px top stays a literal — it is the card's clearance from the
      header card above it, not an edge inset. `height` therefore subtracts
@@ -1539,8 +1576,15 @@ html[data-dsh-glass-float] [data-turn-trigger]:hover {
   max-width: min(
     calc(
       var(
-          --dsh-chat-user-width,
-          clamp(680px, calc(var(--dsh-conversation-column-width, 1500px) * 0.64), 920px)
+          --dsh-glass-body-width,
+          var(
+            --dsh-chat-user-width,
+            clamp(
+              680px,
+              calc(var(--dsh-glass-column-width, var(--dsh-conversation-column-width, 1500px)) * 0.64),
+              920px
+            )
+          )
         ) + 32px
     ),
     calc(100% - 32px)

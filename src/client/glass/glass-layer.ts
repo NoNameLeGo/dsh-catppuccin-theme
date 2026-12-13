@@ -33,9 +33,23 @@ import type { Context } from '@deepseek-ai/cordis'
 // Type-only: pulls the theme plugin's Context merge (ctx.theme + theme/change).
 import type {} from '@deepseek-ai/dsh-client-ui-theme/client'
 import { startGlassSeamStamper } from './glass-seams.ts'
+import { startHeaderWidthMirror } from './glass-header-width.ts'
 import { GLASS_CSS_TEXT } from './glass-css.gen.ts'
 import { guardedListener } from '../listener-guard.ts'
-import { CARD_OVERLAY_MAX, CARD_OVERLAY_MIN, DEFAULT_GLASS, GLASS_GAP_MAX, GLASS_GAP_MIN, GLOW_SIZE_MAX, GLOW_SIZE_MIN, GLOW_STRENGTH_MAX, type GlassState } from '../../state.ts'
+import {
+  CARD_OVERLAY_MAX,
+  CARD_OVERLAY_MIN,
+  DEFAULT_GLASS,
+  GLASS_GAP_MAX,
+  GLASS_GAP_MIN,
+  GLOW_SIZE_MAX,
+  GLOW_SIZE_MIN,
+  GLOW_STRENGTH_MAX,
+  HEADER_WIDTH_MAX,
+  HEADER_WIDTH_MIN,
+  type GlassState,
+  type HeaderWidthMode,
+} from '../../state.ts'
 
 /** html attribute selecting the glass layer: CSS hooks and page effects. */
 export const GLASS_ATTRIBUTE = 'data-dsh-glass'
@@ -134,6 +148,15 @@ export interface GlassSettings {
    */
   cardOverlay: number
   /**
+   * Which width the session header card (顶栏) takes: `follow` = the reading
+   * column + 32px (the audit ⑤ alignment), `custom` = {@link headerWidthPx}.
+   * The mica-only axis; see `GlassState.headerWidth` in `src/state.ts` for why
+   * the follow branch needs the JS mirror at all.
+   */
+  headerWidth: HeaderWidthMode
+  /** The custom header width, px (read only while {@link headerWidth} is `custom`). */
+  headerWidthPx: number
+  /**
    * Enable the two static ground glows (issue #26). OFF by default: the page
    * ground is the same-family WASH only, because the glows are fixed to screen
    * coordinates and every translucent pane therefore transmits a different
@@ -171,6 +194,8 @@ export const SETTINGS_DEFAULTS: GlassSettings = {
   glowStrength: DEFAULT_GLASS.glowStrength,
   glowSize: DEFAULT_GLASS.glowSize,
   cardOverlay: DEFAULT_GLASS.cardOverlay,
+  headerWidth: DEFAULT_GLASS.headerWidth,
+  headerWidthPx: DEFAULT_GLASS.headerWidthPx,
   glow: DEFAULT_GLASS.glow,
 }
 
@@ -183,6 +208,7 @@ const NUMERIC_KEYS = {
   glowStrength: 'dsh.catppuccin.glass.glow-strength',
   glowSize: 'dsh.catppuccin.glass.glow-size',
   cardOverlay: 'dsh.catppuccin.glass.card-overlay',
+  headerWidthPx: 'dsh.catppuccin.glass.header-width-px',
 } as const
 type NumericKey = keyof typeof NUMERIC_KEYS
 
@@ -206,6 +232,10 @@ const NUMERIC_BOUNDS: Record<NumericKey, readonly [number, number]> = {
   // 0% would be an invisible panel, and the floor is where the panel stops
   // reading as a surface at all.
   cardOverlay: [CARD_OVERLAY_MIN, CARD_OVERLAY_MAX],
+  // 2026-12-13: the custom header width. Its own range — 480px is where the
+  // host's own header starts wrapping its controls, and the ceiling is only the
+  // slider's end (the stylesheet clamps to the column regardless).
+  headerWidthPx: [HEADER_WIDTH_MIN, HEADER_WIDTH_MAX],
 }
 
 /** The localStorage names of the numeric knobs — the reverse of
@@ -220,6 +250,9 @@ const MODE_KEY = 'dsh.catppuccin.glass.mode'
 
 /** localStorage key of the session-header shape (2026-12-13). */
 const HEADER_SHAPE_KEY = 'dsh.catppuccin.glass.headerShape'
+
+/** localStorage key of the header-width MODE ('follow' or 'custom'). */
+const HEADER_WIDTH_MODE_KEY = 'dsh.catppuccin.glass.header-width'
 
 /** localStorage key of the ground-glow switch (issue #26). */
 const GLOW_KEY = 'dsh.catppuccin.glass.glow'
@@ -285,6 +318,24 @@ function writeHeaderShape(value: 'float' | 'flush'): void {
     localStorage.setItem(HEADER_SHAPE_KEY, value)
   } catch {
     /* in-memory state still applies */
+  }
+}
+
+/** Read the header-width mode (absent storage means the shipped `follow`). */
+function readHeaderWidthMode(): HeaderWidthMode {
+  try {
+    return localStorage.getItem(HEADER_WIDTH_MODE_KEY) === 'custom' ? 'custom' : 'follow'
+  } catch {
+    return SETTINGS_DEFAULTS.headerWidth
+  }
+}
+
+/** Persist the header-width mode. */
+function writeHeaderWidthMode(value: HeaderWidthMode): void {
+  try {
+    localStorage.setItem(HEADER_WIDTH_MODE_KEY, value)
+  } catch {
+    /* in-memory state still applies for this tab */
   }
 }
 
@@ -361,6 +412,9 @@ export class GlassLayer {
   private readonly listeners = new Set<() => void>()
   private dark = false
   private seamDisposer: (() => void) | undefined
+  /** Header-width mirror (2026-12-13): republishes the transcript width on the
+   *  conversation's phase root so the header card can read it. */
+  private widthMirrorDisposer: (() => void) | undefined
   private readonly ctx: Context
 
   /**
@@ -382,6 +436,7 @@ export class GlassLayer {
         } else if (
           event.key === MODE_KEY
           || event.key === HEADER_SHAPE_KEY
+          || event.key === HEADER_WIDTH_MODE_KEY
           || event.key === GLOW_KEY
           || NUMERIC_STORAGE_KEYS.includes(event.key)
         ) {
@@ -442,6 +497,8 @@ export class GlassLayer {
       glowStrength: this.settings.glowStrength,
       glowSize: this.settings.glowSize,
       cardOverlay: this.settings.cardOverlay,
+      headerWidth: this.settings.headerWidth,
+      headerWidthPx: this.settings.headerWidthPx,
       glow: this.settings.glow,
     }
   }
@@ -461,6 +518,8 @@ export class GlassLayer {
       glowStrength: clampSetting('glowStrength', remote.glowStrength),
       glowSize: clampSetting('glowSize', remote.glowSize),
       cardOverlay: clampSetting('cardOverlay', remote.cardOverlay),
+      headerWidth: remote.headerWidth === 'custom' ? 'custom' : 'follow',
+      headerWidthPx: clampSetting('headerWidthPx', remote.headerWidthPx),
       glow: remote.glow === true,
     }
     writeEnabled(this.enabled)
@@ -473,6 +532,8 @@ export class GlassLayer {
     writeSetting('glowStrength', this.settings.glowStrength)
     writeSetting('glowSize', this.settings.glowSize)
     writeSetting('cardOverlay', this.settings.cardOverlay)
+    writeHeaderWidthMode(this.settings.headerWidth)
+    writeSetting('headerWidthPx', this.settings.headerWidthPx)
     writeGlow(this.settings.glow)
     this.sync()
   }
@@ -593,6 +654,32 @@ export class GlassLayer {
     this.publish()
   }
 
+  /**
+   * Choose which width the session header card takes (2026-12-13): `follow` =
+   * the reading column + 32px (audit ⑤), `custom` = {@link setHeaderWidthPx}.
+   * Layout-only — it flips one custom property, so a live flip is cheap.
+   */
+  setHeaderWidth(value: HeaderWidthMode): void {
+    const next: HeaderWidthMode = value === 'custom' ? 'custom' : 'follow'
+    if (next === this.settings.headerWidth) return
+    this.settings.headerWidth = next
+    writeHeaderWidthMode(next)
+    if (this.enabled) this.applySettings()
+    this.publish()
+  }
+
+  /** Set the custom header width, px (480-2400). Only read while the mode is
+   *  `custom`; the width the stylesheet actually renders is still clamped to the
+   *  conversation column, so a value past it is not a layout break. */
+  setHeaderWidthPx(value: number): void {
+    const next = clampSetting('headerWidthPx', value)
+    if (next === this.settings.headerWidthPx) return
+    this.settings.headerWidthPx = next
+    writeSetting('headerWidthPx', next)
+    if (this.enabled) this.applySettings()
+    this.publish()
+  }
+
   setGlowSize(value: number): void {
     const next = clampSetting('glowSize', value)
     if (next === this.settings.glowSize) return
@@ -614,6 +701,8 @@ export class GlassLayer {
     writeSetting('glowStrength', this.settings.glowStrength)
     writeSetting('glowSize', this.settings.glowSize)
     writeSetting('cardOverlay', this.settings.cardOverlay)
+    writeHeaderWidthMode(this.settings.headerWidth)
+    writeSetting('headerWidthPx', this.settings.headerWidthPx)
     writeGlow(this.settings.glow)
     if (this.enabled) this.applySettings()
     this.publish()
@@ -631,6 +720,8 @@ export class GlassLayer {
       glowStrength: readSetting('glowStrength'),
       glowSize: readSetting('glowSize'),
       cardOverlay: readSetting('cardOverlay'),
+      headerWidth: readHeaderWidthMode(),
+      headerWidthPx: readSetting('headerWidthPx'),
       glow: readGlow(),
     }
   }
@@ -701,6 +792,14 @@ export class GlassLayer {
     }
     for (const [property, value] of Object.entries(knobs)) style.setProperty(property, value)
 
+    // Session header card width (2026-12-13). `custom` writes the px value; the
+    // `follow` branch must REMOVE the property, not set it to an empty string —
+    // the stylesheet's fallback chain is `var(--dsh-glass-header-width, <follow
+    // expression>)`, and an empty value would win the cascade and make the card
+    // collapse instead of falling through.
+    if (this.settings.headerWidth === 'custom') style.setProperty('--dsh-glass-header-width', `${this.settings.headerWidthPx}px`)
+    else style.removeProperty('--dsh-glass-header-width')
+
     // Rendering mode: the float rules key off data-dsh-glass-float; the
     // compat (generic glass) rules key off data-dsh-glass-compat.
     const compat = this.settings.mode === 'compat'
@@ -734,6 +833,10 @@ export class GlassLayer {
     this.applySettings()
     this.ensureFades()
     if (this.seamDisposer === undefined) this.seamDisposer = startGlassSeamStamper()
+    // 2026-12-13: the header card's `follow` branch needs the transcript width,
+    // which the host publishes on a sibling of the header — see
+    // `glass-header-width.ts`.
+    if (this.widthMirrorDisposer === undefined) this.widthMirrorDisposer = startHeaderWidthMirror()
   }
 
   private unmount(): void {
@@ -744,7 +847,10 @@ export class GlassLayer {
     for (const node of document.querySelectorAll('[data-dsh-glass-fade]')) node.remove()
     this.seamDisposer?.()
     this.seamDisposer = undefined
+    this.widthMirrorDisposer?.()
+    this.widthMirrorDisposer = undefined
     this.releaseStyle()
+    document.documentElement.style.removeProperty('--dsh-glass-header-width')
     // Drop the mirrored knobs too: with the mode attributes gone the caption
     // override no longer applies, and removing them from <body>'s style is what
     // makes the shell's caption observer re-read (and pick the theme's own

@@ -224,6 +224,28 @@ export interface GlassState {
    */
   cardOverlay: number
   /**
+   * Which width the mica-mode session header card (顶栏 / title card) takes:
+   * {@link HeaderWidthMode}. `follow` = the reading column + 32px, the audit ⑤
+   * alignment with the composer card; `custom` = {@link headerWidthPx}.
+   *
+   * Why the axis exists at all: the header card reads
+   * `--dsh-chat-user-width` to line up with the transcript, but DSH 0.3.0
+   * publishes that variable on `[data-conversation-content]` — a SIBLING of the
+   * header — so the header could never see a drag (see
+   * `docs/header-width-follow.md`). The client mirrors the value onto the
+   * `[data-phase]` root so `follow` works again, and this knob is the escape
+   * hatch for "I want it wider than the transcript".
+   */
+  headerWidth: HeaderWidthMode
+  /**
+   * The custom header width, px ({@link HEADER_WIDTH_MIN}..{@link HEADER_WIDTH_MAX}).
+   * Read only while {@link headerWidth} is `custom`; kept as a separate field
+   * instead of "0 = follow" because the settings seam reads "resolves to the
+   * shipped defaults" as "no user choice yet" — a sentinel would have made
+   * every custom width below the floor indistinguishable from "untouched".
+   */
+  headerWidthPx: number
+  /**
    * The optional ground GLOWS (issue #26, 2026-10-16). The page ground is
    * always a same-family wash (the "C" answer to the reporter's report: the
    * wash gives the glass something to transmit without localising the
@@ -358,6 +380,35 @@ export const CARD_OVERLAY_MAX = 180
  *  profile that never opens this knob renders the panel exactly as 0.7.4 did. */
 export const CARD_OVERLAY_DEFAULT = 100
 
+/**
+ * Which width the mica-mode session header card takes.
+ *
+ * `follow` reproduces the intent of audit ⑤: the top bar is the hero surface and
+ * lines up with the composer card, which is capped at the READING column + 32px.
+ * `custom` overrides that cap with {@link GlassState.headerWidthPx}, for the
+ * reason the reporter raised: the reading column is drag-resizable, so a header
+ * glued to it can never be made wider than the transcript.
+ */
+export type HeaderWidthMode = 'follow' | 'custom'
+
+/** Floor of the custom header width, px. Below it the title row, the view tab
+ *  strip and the right-hand utilities no longer fit on one line (upstream's own
+ *  header wraps at ~460px, and the tab strip needs its own row under that) —
+ *  the knob would then be a control that makes the chrome worse. */
+export const HEADER_WIDTH_MIN = 480
+
+/** Ceiling of the custom header width, px. Not a layout limit: the stylesheet
+ *  always clamps the card to `100% - 32px`, so this is only the slider's end. */
+export const HEADER_WIDTH_MAX = 2400
+
+/** Shipped custom width: the 920px design cap the fallback used before this
+ *  knob existed, so switching to `custom` starts from today's look. */
+export const HEADER_WIDTH_DEFAULT = 920
+
+/** Shipped header-width mode: follow the reading column (the pre-knob intent,
+ *  i.e. an untouched profile renders exactly what audit ⑤ designed). */
+export const DEFAULT_HEADER_WIDTH_MODE: HeaderWidthMode = 'follow'
+
 /** Shipped glass defaults — the single source of truth; the client glass layer
  *  (`src/client/glass/glass-layer.ts`) derives its knob defaults from here. */
 export const DEFAULT_GLASS: GlassState = {
@@ -374,6 +425,8 @@ export const DEFAULT_GLASS: GlassState = {
   glowStrength: GLOW_STRENGTH_DEFAULT,
   glowSize: GLOW_SIZE_DEFAULT,
   cardOverlay: CARD_OVERLAY_DEFAULT,
+  headerWidth: DEFAULT_HEADER_WIDTH_MODE,
+  headerWidthPx: HEADER_WIDTH_DEFAULT,
   glow: false,
 }
 
@@ -495,6 +548,12 @@ export function sanitizeState(input: unknown): CatppuccinState {
   // the host's menu alpha. Absent field = the shipped 100% (the stock fill), so
   // every existing document keeps the look it had before this knob existed.
   state.glass.cardOverlay = clampFinite(glass.cardOverlay, CARD_OVERLAY_MIN, CARD_OVERLAY_MAX, DEFAULT_GLASS.cardOverlay)
+  // 2026-12-13: the header-width pair. The MODE decides whether the px knob is
+  // read at all, and the px value keeps its own range so a hand-edited document
+  // cannot push the title card past the window (the stylesheet clamps to the
+  // column as well, but the document must not hold nonsense either).
+  state.glass.headerWidth = glass.headerWidth === 'custom' ? 'custom' : 'follow'
+  state.glass.headerWidthPx = clampFinite(glass.headerWidthPx, HEADER_WIDTH_MIN, HEADER_WIDTH_MAX, DEFAULT_GLASS.headerWidthPx)
   // Issue #26: boolean-only, shipped OFF (the wash-only ground is the fix).
   state.glass.glow = glass.glow === true
 
@@ -547,6 +606,8 @@ export function isDefaultState(state: CatppuccinState): boolean {
     && state.glass.glowStrength === expected.glass.glowStrength
     && state.glass.glowSize === expected.glass.glowSize
     && state.glass.cardOverlay === expected.glass.cardOverlay
+    && state.glass.headerWidth === expected.glass.headerWidth
+    && state.glass.headerWidthPx === expected.glass.headerWidthPx
     && state.glass.glow === expected.glass.glow
     && state.autoCheck === expected.autoCheck
     && state.updateChannel === expected.updateChannel
@@ -613,6 +674,8 @@ export function settingsSectionsEqual(a: CatppuccinSettingsSection, b: Catppucci
     && a.glass.glowStrength === b.glass.glowStrength
     && a.glass.glowSize === b.glass.glowSize
     && a.glass.cardOverlay === b.glass.cardOverlay
+    && a.glass.headerWidth === b.glass.headerWidth
+    && a.glass.headerWidthPx === b.glass.headerWidthPx
     && a.glass.glow === b.glass.glow
     && a.autoCheck === b.autoCheck
     && a.updateChannel === b.updateChannel
@@ -693,6 +756,8 @@ export function replayLocalChanges(
   carryGlass('glowStrength')
   carryGlass('glowSize')
   carryGlass('cardOverlay')
+  carryGlass('headerWidth')
+  carryGlass('headerWidthPx')
   carryGlass('glow')
   carry('autoCheck')
   carry('updateChannel')

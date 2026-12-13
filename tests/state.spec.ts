@@ -17,6 +17,8 @@ import {
   STATE_VERSION,
   defaultSettingsSection,
   defaultState,
+  HEADER_WIDTH_MAX,
+  HEADER_WIDTH_MIN,
   hasUnpersistableOverrides,
   isDefaultState,
   migrate,
@@ -59,6 +61,11 @@ function sectionMutants(base: CatppuccinSettingsSection): Record<string, Catppuc
     'glass.glowStrength': { ...base, glass: { ...base.glass, glowStrength: 180 } },
     'glass.glowSize': { ...base, glass: { ...base.glass, glowSize: 220 } },
     'glass.cardOverlay': { ...base, glass: { ...base.glass, cardOverlay: 150 } },
+    // 2026-12-13: the session header card's width pair. The mode mutant moves
+    // the MODE only (the px knob keeps its default), so "the mode counts on its
+    // own" is observable; the px mutant moves the number only.
+    'glass.headerWidth': { ...base, glass: { ...base.glass, headerWidth: 'custom' } },
+    'glass.headerWidthPx': { ...base, glass: { ...base.glass, headerWidthPx: 1180 } },
     'glass.glow': { ...base, glass: { ...base.glass, glow: true } },
     autoCheck: { ...base, autoCheck: false },
     updateChannel: { ...base, updateChannel: 'beta' },
@@ -96,6 +103,8 @@ describe('durable state defaults', () => {
         glowStrength: 100,
         glowSize: 100,
         cardOverlay: 100,
+        headerWidth: 'follow',
+        headerWidthPx: 920,
         glow: false,
       },
       autoCheck: true,
@@ -175,6 +184,23 @@ describe('sanitizeState', () => {
     expect(sanitizeState({ glass: {} }).glass.glow).toBe(false)
     expect(sanitizeState({ glass: { glow: 'true' } }).glass.glow).toBe(false)
     expect(sanitizeState({ glass: { glow: true } }).glass.glow).toBe(true)
+  })
+
+  it('keeps the header-width pair enum/clamped and `follow` by default (2026-12-13)', () => {
+    // `follow` is the pre-knob behaviour (audit ⑤ alignment), so an untouched
+    // document must resolve there; the px field keeps its own range because a
+    // hand-edited document must not be able to size the title card past the
+    // window (the stylesheet clamps to the column too, but the document must not
+    // hold nonsense either).
+    expect(DEFAULT_GLASS.headerWidth).toBe('follow')
+    expect(DEFAULT_GLASS.headerWidthPx).toBe(920)
+    expect(sanitizeState({ glass: { headerWidth: 'custom' } }).glass.headerWidth).toBe('custom')
+    expect(sanitizeState({ glass: { headerWidth: 'wide' } }).glass.headerWidth).toBe('follow')
+    expect(sanitizeState({ glass: { headerWidth: 1 } }).glass.headerWidth).toBe('follow')
+    expect(sanitizeState({ glass: { headerWidthPx: 99999 } }).glass.headerWidthPx).toBe(HEADER_WIDTH_MAX)
+    expect(sanitizeState({ glass: { headerWidthPx: 10 } }).glass.headerWidthPx).toBe(HEADER_WIDTH_MIN)
+    expect(sanitizeState({ glass: { headerWidthPx: 'wide' } }).glass.headerWidthPx).toBe(920)
+    expect(sanitizeState({ glass: { headerWidthPx: 1180 } }).glass.headerWidthPx).toBe(1180)
   })
 
   it('keeps the layer flag and mode boolean/enum-only', () => {
@@ -366,7 +392,7 @@ describe('replayLocalChanges (issue #30)', () => {
     flavor: 'catppuccin-frappe',
     followSystem: true,
     followDark: 'catppuccin-macchiato',
-    glass: { enabled: true, mode: 'compat', headerShape: 'flush', blur: 12, frost: 33, brightness: 77, gap: 18, glowStrength: 150, glowSize: 180, cardOverlay: 120, glow: true },
+    glass: { enabled: true, mode: 'compat', headerShape: 'flush', blur: 12, frost: 33, brightness: 77, gap: 18, glowStrength: 150, glowSize: 180, cardOverlay: 120, headerWidth: 'custom', headerWidthPx: 1180, glow: true },
     autoCheck: false,
     updateChannel: 'beta',
     overrides: { '--dsw-static-blue-500': '#89b4fa' },
@@ -445,6 +471,8 @@ describe('replayLocalChanges (issue #30)', () => {
       'glass.glowStrength': (s) => ({ ...s, glass: { ...s.glass, glowStrength: 180 } }),
       'glass.glowSize': (s) => ({ ...s, glass: { ...s.glass, glowSize: 220 } }),
       'glass.cardOverlay': (s) => ({ ...s, glass: { ...s.glass, cardOverlay: 150 } }),
+      'glass.headerWidth': (s) => ({ ...s, glass: { ...s.glass, headerWidth: 'custom' } }),
+      'glass.headerWidthPx': (s) => ({ ...s, glass: { ...s.glass, headerWidthPx: 1180 } }),
       'glass.glow': (s) => ({ ...s, glass: { ...s.glass, glow: true } }),
       autoCheck: (s) => ({ ...s, autoCheck: false }),
       updateChannel: (s) => ({ ...s, updateChannel: 'beta' }),

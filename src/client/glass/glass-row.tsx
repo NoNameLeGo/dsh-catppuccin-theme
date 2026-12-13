@@ -16,7 +16,7 @@ import { useId, useState, useSyncExternalStore } from 'react'
 import { Button, SegmentedControl, Switch } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { SETTINGS_DEFAULTS, type GlassRowState } from './glass-layer.ts'
-import { CARD_OVERLAY_MAX, CARD_OVERLAY_MIN, GLASS_GAP_MAX, GLASS_GAP_MIN, GLOW_SIZE_MAX, GLOW_SIZE_MIN, GLOW_STRENGTH_MAX } from '../../state.ts'
+import { CARD_OVERLAY_MAX, CARD_OVERLAY_MIN, GLASS_GAP_MAX, GLASS_GAP_MIN, GLOW_SIZE_MAX, GLOW_SIZE_MIN, GLOW_STRENGTH_MAX, HEADER_WIDTH_MAX, HEADER_WIDTH_MIN, type HeaderWidthMode } from '../../state.ts'
 import type { CatppuccinKey } from '../locales.ts'
 import { HelpBadge } from '../HelpBadge.tsx'
 import css from './GlassRow.module.css'
@@ -55,6 +55,11 @@ export interface GlassRowInjected {
    *  composer card, 30-180% of the host's own menu alpha (issue #41 material
    *  half; 100 = the stock fill). */
   setCardOverlay: (value: number) => void
+  /** Choose which width the session header card takes (`follow` = the reading
+   *  column, `custom` = the px knob) — 2026-12-13. Mica only. */
+  setHeaderWidth: (mode: HeaderWidthMode) => void
+  /** Set the custom session-header width, px (480-2400) — 2026-12-13. */
+  setHeaderWidthPx: (value: number) => void
   /** Restore every knob to the shipped defaults. */
   resetDefaults: () => void
   /** Close the settings surface so the user can look at the real main UI. The
@@ -192,9 +197,9 @@ const ADVANCED_ID = 'catppuccin-glass-advanced'
  * @param props - composed slot props.
  * @returns the settings row.
  */
-export function GlassRow({ t, getState, subscribe, setEnabled, setMode, setHeaderShape, setBlur, setFrost, setBrightness, setGap, setGlow, setGlowStrength, setGlowSize, setCardOverlay, resetDefaults, onPreviewMain }: GlassRowProps): React.JSX.Element {
+export function GlassRow({ t, getState, subscribe, setEnabled, setMode, setHeaderShape, setBlur, setFrost, setBrightness, setGap, setGlow, setGlowStrength, setGlowSize, setCardOverlay, setHeaderWidth, setHeaderWidthPx, resetDefaults, onPreviewMain }: GlassRowProps): React.JSX.Element {
   const state = useSyncExternalStore(subscribe, getState)
-  const { enabled, mode, headerShape, blur, frost, brightness, gap, glow, glowStrength, glowSize, cardOverlay, dark } = state
+  const { enabled, mode, headerShape, blur, frost, brightness, gap, glow, glowStrength, glowSize, cardOverlay, headerWidth, headerWidthPx, dark } = state
 
   // The brightness knob only ever offers the half that makes sense for the
   // resolved scheme: dark mode darkens (0-50), light mode brightens (50-100).
@@ -392,6 +397,47 @@ export function GlassRow({ t, getState, subscribe, setEnabled, setMode, setHeade
                   onChange={setCardOverlay}
                 />
                 <div className={css.rowHint}>{t('glass.cardOverlayHint')}</div>
+                {/* 2026-12-13: the session header card's width. Mica only, same
+                    reason as the two knobs above — the card geometry lives in the
+                    float rules; in compat mode the header is the host's own flat
+                    bar and this picker would move nothing. `follow` is the
+                    shipped mode: the top bar tracks the reading column, which is
+                    what the transcript drag needs to reach. `custom` exists
+                    because a header glued to the transcript can never be made
+                    wider than it, and that is exactly what was asked for.
+                    Also gated on `headerShape === 'float'`: the `flush` shape
+                    turns the whole card family off (it IS upstream's full-bleed
+                    band), so there is no card width left to set — a live-looking
+                    slider there would be a control with no target. */}
+                {headerShape === 'float' && (
+                  <>
+                    <div className={css.row}>
+                      <span className={css.rowLabel}>{t('glass.headerWidth')}</span>
+                      <SegmentedControl
+                        id="catppuccin-glass-header-width"
+                        label={t('glass.headerWidth')}
+                        value={headerWidth}
+                        options={[
+                          { value: 'follow' as const, label: t('glass.headerWidthFollow') },
+                          { value: 'custom' as const, label: t('glass.headerWidthCustom') },
+                        ]}
+                        onChange={(next) => { setHeaderWidth(next) }}
+                      />
+                    </div>
+                    {headerWidth === 'custom' && (
+                      <Knob
+                        label={t('glass.headerWidthPx')}
+                        value={headerWidthPx}
+                        min={HEADER_WIDTH_MIN}
+                        max={HEADER_WIDTH_MAX}
+                        step={10}
+                        unit="px"
+                        onChange={setHeaderWidthPx}
+                      />
+                    )}
+                    <div className={css.rowHint}>{t('glass.headerWidthHint')}</div>
+                  </>
+                )}
               </>
             )}
 

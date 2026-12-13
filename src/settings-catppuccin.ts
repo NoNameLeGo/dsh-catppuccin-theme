@@ -52,6 +52,8 @@ import {
   GLOW_SIZE_MAX,
   GLOW_SIZE_MIN,
   GLOW_STRENGTH_MAX,
+  HEADER_WIDTH_MAX,
+  HEADER_WIDTH_MIN,
   defaultSettingsSection,
   type CatppuccinSettingsSection,
 } from './state.ts'
@@ -125,6 +127,13 @@ export function catppuccinSchemaFields(): Record<string, Schema> {
       // 100 = stock. Same rule as the two knobs above — the form must not hold
       // a value the sanitizer would clamp away on the next publish.
       cardOverlay: Schema.number().min(CARD_OVERLAY_MIN).max(CARD_OVERLAY_MAX).default(DEFAULT_GLASS.cardOverlay),
+      // 2026-12-13: the session header card's width. `follow` is the audit ⑤
+      // alignment (reading column + 32px) and ships as the default; `custom`
+      // reads the px knob below, whose bounds are the slider's own ends — same
+      // rule as every other knob: the form must not be able to hold a value the
+      // sanitizer would clamp away on the next publish.
+      headerWidth: Schema.union(['follow', 'custom']).default(DEFAULT_GLASS.headerWidth),
+      headerWidthPx: Schema.number().min(HEADER_WIDTH_MIN).max(HEADER_WIDTH_MAX).default(DEFAULT_GLASS.headerWidthPx),
       // Issue #26: the optional ground glows (the wash-only ground is the
       // shipped default, so this must default to the same value as
       // `DEFAULT_GLASS.glow` — the client reads "resolves to the shipped
@@ -209,6 +218,10 @@ export interface CatppuccinConfig {
     glowSize: { get(): number }
     /** Issue #41 material half: card-inner panel fill, percent of the host alpha. */
     cardOverlay: { get(): number }
+    /** 2026-12-13: which width the session header card takes. */
+    headerWidth: { get(): CatppuccinSettingsSection['glass']['headerWidth'] }
+    /** 2026-12-13: the custom header width, px (read only while `headerWidth` is `custom`). */
+    headerWidthPx: { get(): number }
     /** Issue #26: the optional ground glows (the wash-only ground is the default). */
     glow: { get(): boolean }
   }

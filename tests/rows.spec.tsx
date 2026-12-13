@@ -362,6 +362,10 @@ function makeGlassRow(state: {
   glowStrength?: number
   /** Issue #32 follow-up glow spread, percent of the shipped radii. */
   glowSize?: number
+  /** 2026-12-13 session-header width mode. Unset renders as the shipped `follow`. */
+  headerWidth?: 'follow' | 'custom'
+  /** 2026-12-13 custom session-header width, px. Unset renders as the shipped 920. */
+  headerWidthPx?: number
   dark: boolean
 }) {
   // The glow switch is issue #26's and the strength is #32's; unset values
@@ -370,7 +374,16 @@ function makeGlassRow(state: {
   // hoisted ON PURPOSE: `useSyncExternalStore` needs a cached snapshot, and a
   // fresh object per call is an infinite re-render ("getSnapshot should be
   // cached") — every GlassRow test in this file breaks if this moves back inline.
-  const snapshot = { glow: false, gap: 12, glowStrength: 100, glowSize: 100, headerShape: 'float' as const, ...state }
+  const snapshot = {
+    glow: false,
+    gap: 12,
+    glowStrength: 100,
+    glowSize: 100,
+    headerShape: 'float' as const,
+    headerWidth: 'follow' as const,
+    headerWidthPx: 920,
+    ...state,
+  }
   return {
     t,
     getState: () => snapshot,
@@ -385,6 +398,9 @@ function makeGlassRow(state: {
     setGlow: vi.fn(),
     setGlowStrength: vi.fn(),
     setGlowSize: vi.fn(),
+    setCardOverlay: vi.fn(),
+    setHeaderWidth: vi.fn(),
+    setHeaderWidthPx: vi.fn(),
     resetDefaults: vi.fn(),
   } as unknown as GlassRowProps
 }
@@ -992,5 +1008,58 @@ describe('glass row: session-header shape (2026-12-13)', () => {
   it('hides the pick in compat mode (the layout is already stock)', () => {
     renderWith({ mode: 'compat' })
     expect(screen.queryByText(t('glass.headerShape'))).toBeNull()
+  })
+})
+
+describe('GlassRow header width (2026-12-13)', () => {
+  // The session header card gained a width axis because the `follow` branch had
+  // silently stopped tracking the transcript (the host moved the width variable
+  // onto a sibling of the header). The picker lives in the mica-only block: in
+  // compat the header is the host's own flat bar and the axis would move nothing.
+  const openFold = (state: Parameters<typeof makeGlassRow>[0]) => {
+    const props = makeGlassRow(state)
+    render(<GlassRow {...props} />)
+    fireEvent.click(screen.getByRole('button', { name: t('glass.advanced') }))
+    return props
+  }
+
+  it('offers the picker in mica mode and keeps the px knob behind `custom`', () => {
+    const props = openFold({ enabled: true, mode: 'mica', blur: 5, frost: 20, brightness: 50, dark: true })
+    // The official `SegmentedControl` is a tablist (role=tab + aria-selected).
+    const follow = screen.getByRole('tab', { name: t('glass.headerWidthFollow') })
+    expect(follow.getAttribute('aria-selected')).toBe('true')
+    // The shipped mode is `follow`, so the px slider must NOT be in the document
+    // (a visible knob for a value nothing reads is the trap the gap knob's
+    // mica-only gate documents).
+    expect(screen.queryByRole('slider', { name: t('glass.headerWidthPx') })).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: t('glass.headerWidthCustom') }))
+    expect(props.setHeaderWidth).toHaveBeenCalledWith('custom')
+  })
+
+  it('shows the px knob while `custom` is selected', () => {
+    const props = openFold({
+      enabled: true,
+      mode: 'mica',
+      blur: 5,
+      frost: 20,
+      brightness: 50,
+      headerWidth: 'custom',
+      headerWidthPx: 1180,
+      dark: true,
+    })
+    const knob = screen.getByRole('slider', { name: t('glass.headerWidthPx') })
+    fireEvent.change(knob, { target: { value: '1000' } })
+    expect(props.setHeaderWidthPx).toHaveBeenCalledWith(1000)
+  })
+
+  it('hides the picker in compat mode (the axis would be inert there)', () => {
+    openFold({ enabled: true, mode: 'compat', blur: 5, frost: 20, brightness: 50, dark: true })
+    expect(screen.queryByRole('tab', { name: t('glass.headerWidthFollow') })).toBeNull()
+    expect(screen.queryByRole('tab', { name: t('glass.headerWidthCustom') })).toBeNull()
+  })
+
+  it('hides the picker in flush shape (that shape switches the card family off)', () => {
+    openFold({ enabled: true, mode: 'mica', blur: 5, frost: 20, brightness: 50, headerShape: 'flush', dark: true })
+    expect(screen.queryByRole('tab', { name: t('glass.headerWidthFollow') })).toBeNull()
   })
 })

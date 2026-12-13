@@ -54,6 +54,8 @@ const NON_DEFAULT_SECTION: CatppuccinSettingsSection = {
     glowStrength: 180,
     glowSize: 220,
     cardOverlay: 140,
+    headerWidth: 'custom',
+    headerWidthPx: 1180,
     glow: true,
   },
   autoCheck: false,

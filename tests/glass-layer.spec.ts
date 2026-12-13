@@ -13,7 +13,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GLASS_ENABLED_KEY, GlassLayer } from '../src/client/glass/glass-layer.ts'
-import { GLOW_SIZE_MAX, GLOW_SIZE_MIN, GLOW_STRENGTH_MAX } from '../src/state.ts'
+import { GLOW_SIZE_MAX, GLOW_SIZE_MIN, GLOW_STRENGTH_MAX, HEADER_WIDTH_MAX, HEADER_WIDTH_MIN } from '../src/state.ts'
 
 const BLUR_KEY = 'dsh.catppuccin.glass.blur'
 const MODE_KEY = 'dsh.catppuccin.glass.mode'
@@ -182,6 +182,44 @@ describe('GlassLayer storage-event wiring (audit F1)', () => {
     crossTabWrite(GLASS_ENABLED_KEY, 'false')
     expect(layer.getSnapshot().enabled).toBe(false)
     expect(document.documentElement.hasAttribute('data-dsh-glass')).toBe(false)
+  })
+
+  it('publishes the header-card width only in custom mode (2026-12-13)', () => {
+    const layer = new GlassLayer(fakeCtx())
+    // Shipped pair: follow the reading column, 920px remembered for the switch.
+    expect(layer.getSnapshot().headerWidth).toBe('follow')
+    expect(layer.getSnapshot().headerWidthPx).toBe(920)
+
+    crossTabWrite(GLASS_ENABLED_KEY, 'true')
+    // `follow` must leave the property ABSENT: the stylesheet's fallback is
+    // `var(--dsh-glass-header-width, <follow expression>)`, and an empty value
+    // would win the cascade and collapse the card. `NOT SET` ≠ `SET TO ''`.
+    expect(document.documentElement.style.getPropertyValue('--dsh-glass-header-width')).toBe('')
+
+    crossTabWrite('dsh.catppuccin.glass.header-width', 'custom')
+    crossTabWrite('dsh.catppuccin.glass.header-width-px', '1180')
+    expect(layer.getSnapshot().headerWidth).toBe('custom')
+    expect(layer.getSnapshot().headerWidthPx).toBe(1180)
+    expect(document.documentElement.style.getPropertyValue('--dsh-glass-header-width')).toBe('1180px')
+
+    // Back to follow drops the declaration instead of zeroing it.
+    crossTabWrite('dsh.catppuccin.glass.header-width', 'follow')
+    expect(document.documentElement.style.getPropertyValue('--dsh-glass-header-width')).toBe('')
+
+    // The setter clamps to the knob's own range, and an unknown mode string is
+    // `follow` (the shipped default) rather than an error.
+    layer.setHeaderWidthPx(99999)
+    expect(layer.getSnapshot().headerWidthPx).toBe(HEADER_WIDTH_MAX)
+    layer.setHeaderWidthPx(10)
+    expect(layer.getSnapshot().headerWidthPx).toBe(HEADER_WIDTH_MIN)
+    crossTabWrite('dsh.catppuccin.glass.header-width', 'gigantic')
+    expect(layer.getSnapshot().headerWidth).toBe('follow')
+
+    // Disabling the layer retracts the custom width as well.
+    layer.setHeaderWidth('custom')
+    expect(document.documentElement.style.getPropertyValue('--dsh-glass-header-width')).toBe(`${HEADER_WIDTH_MIN}px`)
+    crossTabWrite(GLASS_ENABLED_KEY, 'false')
+    expect(document.documentElement.style.getPropertyValue('--dsh-glass-header-width')).toBe('')
   })
 
   it('treats a null-key event (storage.clear() elsewhere) as a full reload', () => {
