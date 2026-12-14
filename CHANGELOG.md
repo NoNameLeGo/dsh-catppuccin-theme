@@ -6,7 +6,7 @@
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)（`0.x.y` 正式版，
 `0.x.y-beta.n` 预发布 → `beta` npm 标签）。
 
-## [Unreleased]
+## [0.7.6] - 2026-12-14
 
 ### 新增
 
@@ -1916,7 +1916,8 @@
 [0.6.3-beta.1]: https://github.com/NoNameLeGo/dsh-catppuccin-theme/compare/v0.6.3-beta.0...v0.6.3-beta.1
 [0.6.3-beta.3]: https://github.com/NoNameLeGo/dsh-catppuccin-theme/compare/v0.6.3-beta.2...v0.6.3-beta.3
 [0.6.3-beta.2]: https://github.com/NoNameLeGo/dsh-catppuccin-theme/compare/v0.6.3-beta.1...v0.6.3-beta.2
-[Unreleased]: https://github.com/NoNameLeGo/dsh-catppuccin-theme/compare/v0.7.6-beta.3...HEAD
+[Unreleased]: https://github.com/NoNameLeGo/dsh-catppuccin-theme/compare/v0.7.6...HEAD
+[0.7.6]: https://github.com/NoNameLeGo/dsh-catppuccin-theme/compare/v0.7.5...v0.7.6
 [0.7.5]: https://github.com/NoNameLeGo/dsh-catppuccin-theme/compare/v0.7.4...v0.7.5
 [0.7.4]: https://github.com/NoNameLeGo/dsh-catppuccin-theme/compare/v0.7.3...v0.7.4
 [0.7.3]: https://github.com/NoNameLeGo/dsh-catppuccin-theme/compare/v0.7.2...v0.7.3

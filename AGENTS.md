@@ -219,7 +219,16 @@
 > - **走到 `0.7.9`、该往下一个号走的时候，先问维护者要不要用 `0.8.0`**——不要自行决定，也不要
 >   顺手写成 `0.8.0-beta.n`。没问就到 `0.7.9` 为止。
 
-> ⚠️ **发版版本号**：`latest` = **`0.7.5`**（2026-11-17；tag `v0.7.5` → Publish run `44024618596` success、
+> ⚠️ **发版版本号**：`latest` = **`0.7.6`**（2026-12-14；tag `v0.7.6`）= 三个 beta 的全部内容
+> （#45 浅色输入卡、? 帮助改官方 Tooltip / 响应减少透明度与提高对比度、材质滑条折叠区、#46 子串族根守卫、
+> 上游 `dsh-market#1237` 吸顶行）**加上本轮两条顶栏工作**：① `glass.headerShape`（悬浮卡 / 贴边，
+> 纯减法几何开关）；② **顶栏宽度接回正文**——DSH 0.3.0 把 `--dsh-chat-user-width` 写到
+> `[data-conversation-content]` 自身，而 `<header>` 是它的兄弟，CSS 读不到 ⇒ 顶栏卡静默退到 fallback；
+> 修法是新增 `src/client/glass/glass-header-width.ts` 把宽度镜像到 `[data-phase]` 根，并加
+> `glass.headerWidth`（follow / custom）+ `glass.headerWidthPx`（480-2400，仅云母悬浮卡）。
+> **测试 516 全绿**（27 文件）。⚠️ 真机像素复验只覆盖了顶栏形态那一条，**宽度联动未做桌面壳像素验收**。
+>
+> 更早的 **`latest` = `0.7.5`**（2026-11-17；tag `v0.7.5` → Publish run `44024618596` success、
 > CI `44024612555` 双绿）= **issue #41 的「材质那半」**：卡内借用菜单 token 的第三方面板把
 > `--dsw-menu-backdrop-filter` 在卡子树里塌成 `none`（浮动 + compat 都做），**不是调半径**——
 > 无头复现里 stock 40px 剩 0.2%、皮肤自己的 14px 剩 0.8%，两者肉眼无差，去掉 blur 才回到 30–37%；

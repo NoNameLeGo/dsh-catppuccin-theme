@@ -366,6 +366,8 @@ function makeGlassRow(state: {
   headerWidth?: 'follow' | 'custom'
   /** 2026-12-13 custom session-header width, px. Unset renders as the shipped 920. */
   headerWidthPx?: number
+  /** 2026-12-13 session-header shape. Unset renders as the shipped `float`. */
+  headerShape?: 'float' | 'flush'
   dark: boolean
 }) {
   // The glow switch is issue #26's and the strength is #32's; unset values
