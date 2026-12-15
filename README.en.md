@@ -48,45 +48,23 @@
 ## Introduction
 
 A [Catppuccin](https://github.com/catppuccin/catppuccin) theme plugin for
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) — one package that fits
-the **Web GUI** (`dsh web`), the **desktop shells** (the official Electron `apps/desktop` and the
-community DSH Desktop — both on the same `desktop` profile) and
-**[dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI)** alike: full recolouring plus a
-glass skin on Web / Desktop, and the four official theme palettes auto-synced to the TUI.
+[DeepSeekRuntime](https://github.com/deepseek-ai/deepseek-harness) — one package that fits the **Web GUI**
+(`dsh web`), the **desktop apps** (the official Electron `apps/desktop` and the community DSH Desktop,
+both on the `desktop` profile) and **[dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI)**.
 
-It ships all four Catppuccin flavours — **Latte**, **Frappé**, **Macchiato**, **Mocha** —
-remapping the whole interface to the matching palette, with a **settings section of its own**
-(**Settings → Catppuccin**: flavour, code highlighting, token overrides, glass, feedback).
-Your choice is persisted and restored after restarts.
-
-It also includes an optional **glassmorphism** skin: the top bar, sidebar, composer,
-trajectory view, chat bubbles and the new-session button become frosted-glass
-cards, with adjustable blur, frost and backdrop brightness. Glass colours follow the active
-Catppuccin theme automatically.
+It ships **Latte / Frappé / Macchiato / Mocha** and an optional **glassmorphism** skin that can be toggled
+in Settings; themes, glass and custom preferences persist across restarts.
 
 ## Features
 
-- 🎨 Four themes: Latte (light), Frappé / Macchiato / Mocha (dark)
-- 🧩 Registered into the official theme system, on a par with the built-in light / dark / system themes
-- 🎯 Full-UI colour coverage — not just one or two accent colours
-- ⚙️ One-click switch on its own Settings section, persisted and restored across restarts
-- 🔧 **Custom token overrides**: override individual colour tokens with `--dsw-* var: value` pairs (e.g. turn comments blue); persisted alongside the selected flavour
-- 🖍️ **Code-block highlight style**: default / italic-comments shiki themes
-- 🌐 Seven UI languages (Chinese / English / Japanese / Korean / Spanish / French / German, follows the system language)
-- 🪟 **Glass skin** (Mica mode): frosted glass for the top bar / sidebar / composer /
-  trajectory view / chat bubbles / new-session button, one-click toggle in Settings;
-  mica & compatibility modes (Compatibility keeps the stock layout and only frosts the composer
-  card and floating layers), adjustable blur, frost and backdrop brightness
-  (interaction reference: [DSH-Transparent-UI-Plugin](https://github.com/WYH66666666/DSH-Transparent-UI-Plugin))
-- 🌫️ **Glass details**: gradient blur bands at the top/bottom page edges, a floating glass
-  rail when the sidebar is collapsed, an ambient theme-following ground (a same-family
-  wash; the two soft glows are an **opt-in switch, off by default**) — content softens as it scrolls under the panes
-- 🎨 Glass colours follow the current Catppuccin theme
-- 💬 **Feedback & support**: GitHub links at the bottom of the settings section and the
-  plugin's detail page — open an issue when something breaks, star the repo if you like it
-- 💻 **[dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI) terminal themes**: one command installs into
-  dsh-TUI; the four themes sync to `~/.dsh-tui/themes/` automatically
-  (see [Installation · dsh-TUI](#dsh-tui-terminal-themes))
+- 🎨 **Four themes**: Latte (light) and Frappé / Macchiato / Mocha (dark), registered in the official theme system and covering the whole `--dsw-*` palette.
+- ⚙️ **Own Settings section** (**Settings → Catppuccin**): switch themes and glass preferences here; persisted and restored across restarts.
+- 🔧 **Custom token overrides**: override individual tokens as `--dsw-*: value`, persisted with the selected flavour.
+- 🖍️ **Code highlight style**: default / italic comments (`italic-comments`) shiki styles.
+- 🪟 **Glass skin**: Mica (floating frosted cards) and Compatibility (stock layout + local glass) modes; three presets, blur / frost / brightness, card gap, header shape & width, inner-panel solidity, optional ground glows and live previews.
+- 💬 **Feedback & support**: GitHub Issue / Star links in the settings section and the plugin detail page.
+- 🌐 **Seven languages**: Chinese / English / Japanese / Korean / Spanish / French / German, following the system language.
+- 💻 **[dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI) terminal themes**: the same package syncs all four themes to `~/.dsh-tui/themes/`.
 
 ## Previews
 
@@ -155,15 +133,7 @@ After installing or updating, **restart the desktop app** when prompted to load 
 
 > 📌 **Older desktop builds need a manual update**: the built-in plugin update check was added in DSH `0.2.2-alpha.2`. Desktop builds with embedded DSH **before `0.2.2-alpha.2`** (which have no official built-in plugin update check; the last DSH release without it is `0.2.1-rc.5`) must install new versions manually — in the official shell remove the plugin in its plugin UI, then reinstall it by the package name `@nonamelego/dsh-catppuccin`; in the community shell run `dsh plugin --profile desktop add @nonamelego/dsh-catppuccin@latest` in its terminal, then restart the app.
 
-> **Two desktop shells, one profile**: the official
-> [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) monorepo ships
-> `apps/desktop` / `apps/desktop-host` (Electron), and the community
-> [DSH Desktop](https://github.com/anywhere-labs/dsh-desktop) does the same — both boot
-> `$DSH_HOME/profiles/desktop`, so a plugin installed once works in either. This plugin's desktop support
-> targets the **official web + desktop** builds. It no longer probes which desktop shell or profile is
-> running: the `desktopProfiles` / Electron-runtime detection behind its old update-check copy was
-> removed together with that feature (DSH `0.2.2-alpha.2` and later handle version checks on the
-> plugin detail page); settings reads/writes are unaffected.
+> Desktop support targets the **official Web + official desktop** builds; the community shell stays compatible.
 
 ### Option 2: from the repository
 
@@ -180,61 +150,30 @@ plugin UI, while the **community shell** runs the same command with
 
 ### dsh-TUI (terminal) themes
 
-This section covers **[dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI)**, a third-party terminal
-front end (install it first). The same package covers the TUI — install it into the dsh-tui profile:
+Install the third-party terminal front-end [dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI) into the
+`dsh-tui` profile first, then install this package:
 
 ```sh
 dsh plugin --profile dsh-tui add @nonamelego/dsh-catppuccin
 ```
 
-Installing from the repository works the same way:
-
-```sh
-dsh plugin --profile dsh-tui add https://github.com/NoNameLeGo/dsh-catppuccin-theme
-```
-
-The package ships a tiny theme-sync plugin row
-(`dsh-catppuccin-tui-themes`, no service dependencies): on every dsh-TUI start it syncs the
-four theme JSONs to `~/.dsh-tui/themes/`, so upgrades pick up the new palettes. After
-installing, launch `dsh --profile dsh-tui` and pick the theme with `/theme` —
-**Catppuccin Latte / Frappé / Macchiato / Mocha**, or jump straight to it with
-`/theme catppuccin-mocha` (your choice persists across restarts).
-
-> 💡 Already installed the plugin for the Web GUI and also use dsh-TUI? No need to install
-> it twice: every Web start auto-syncs the themes to `~/.dsh-tui/themes/` (only when the
-> directory already exists).
-
-> 📁 Prefer not to install the package? Copy `themes/*.json` into
-> `~/.dsh-tui/themes/` (Windows: `%USERPROFILE%\.dsh-tui\themes\`) by hand — you just won't
-> get updates automatically.
-
-> ⚠️ `catppuccin-*.json` belongs to this plugin and is overwritten on sync; rename the files
-> if you want custom themes.
-
-> 💡 TUI themes only style the TUI itself — the terminal background is up to your terminal.
-> Pairing it with the matching Catppuccin flavour (see the
-> [Catppuccin ports list](https://github.com/catppuccin/catppuccin#-ports)) looks best.
+The bundled `dsh-catppuccin-tui-themes` row syncs the four JSON themes into `~/.dsh-tui/themes/` on
+startup; launch dsh-TUI and pick a Catppuccin flavour with `/theme`. A Web GUI install of this plugin also
+syncs automatically whenever that directory exists, so no second install is needed. You can copy
+`themes/*.json` manually, but those copies will not follow package updates.
+⚠️ `catppuccin-*.json` belongs to this plugin and syncs overwrite it; rename your custom themes.
 
 ## Usage
 
-1. Open the Web GUI (default `http://127.0.0.1:3080`), or the DSH Desktop app.
-2. Open **Settings** and pick **Catppuccin** in the left nav (its own section, after the official ones).
-3. Under **Theme**, pick a flavour:
-   **Latte** (light), **Frappé**, **Macchiato** or **Mocha** (dark).
-4. Turn on **Follow system light/dark**: Latte on light, your chosen flavour (Mocha by default)
-   on dark, switching with the Windows light/dark setting — the native title bar and window
-   buttons follow too. The dark end is picked separately (Frappé / Macchiato / Mocha).
-5. Choosing **Turn off (official theme)** reverts to the official theme — it restores the preference
-   you had before enabling Catppuccin (light / dark / follow system) instead of forcing a reset.
+1. Open the Web GUI at the address printed by `dsh web`, or open the desktop app directly.
+2. Open **Settings → Catppuccin** (its own section).
+3. Under **Theme**, pick Latte / Frappé / Macchiato / Mocha.
+4. Optionally turn on **Follow system light/dark**: Latte on light, the selected flavour on dark (Mocha by default), switching with the OS light/dark setting — native title bar and window buttons follow too.
+5. **Turn off (official theme)** restores the official preference you had before enabling Catppuccin (light / dark / system), rather than forcing a reset.
 
-> "Follow system" used to name step 5; since 0.7.0 the two are separate controls, as above.
+> **Second entrance**: open this plugin's card on the **Plugins** page and the middle of its detail page shows the same settings (requires DSH ≥ `0.2.0-rc.2`'s plugin detail page); both read and write one set of preferences.
 
-> **Second entrance**: open this plugin's own card on the **Plugins** page and the middle of
-> its detail page shows the **same settings** (Catppuccin theme / Glass /
-> Feedback & support) — both read and write one set of preferences, so either place works.
-> That area comes from the host's plugin detail page (`0.2.0-rc.2` and later); older versions do not have it.
-
-### Other options in the Catppuccin row
+### Code highlighting and custom overrides
 
 - **Code highlight style**: default / **italic comments** — affects only the shiki colours used
   in code blocks and diffs.
@@ -245,141 +184,33 @@ installing, launch `dsh --profile dsh-tui` and pick the theme with `/theme` —
 
 ### Glass skin
 
-The **Glass** section lives on the **Settings → Catppuccin** page:
+Control it in **Settings → Catppuccin → Glass**:
 
-- **Master switch**: on — the top bar, sidebar, composer and trajectory view
-  become frosted glass; off — the UI reverts to stock instantly (no refresh needed).
-- **Mode**: **Mica** turns the interface into floating frosted cards; **Compatibility** keeps
-  the stock layout and swaps only the material.
-- **Performance**: Mica blurs **large areas** (top bar, composer, sidebar), which shows up as
-  GPU load while output streams (measured ~80% peak in one conversation, under 30% for
-  Compatibility); the blur radius is not the driver — anything but `none` re-reads the backdrop
-  every frame, `0 px` included. Prefer **Compatibility** if that matters: it only frosts the
-  composer card and floating layers, a much smaller footprint.
-- **Presets**: **Clear / Standard / Frosted** one-click presets; fine-tune with the sliders
-  afterwards (a preset lights up when the current knob values match it).
-- **Blur** (0–40 px) and **Frost** (0–100%): the blur radius and opacity of the glass.
-- **Backdrop brightness**: dark mode darkens 0–50, light mode brightens 50–100 (50 = as-is),
-  mixed straight into the ground; at the extremes the ambience fades out and the ground
-  collapses back to pure white / pure black.
-- **Card gap** (4–24 px, **Mica only**): the whitespace between the floating cards and the
-  window edge, with **Compact / Standard / Loose** presets (8 / 12 / 20 px, Standard by
-  default). Only the outer margin moves — the reading column keeps its width, because the gap
-  is taken out of the sidebar column, so **the sidebar card itself gets narrower**; while the
-  sidebar is collapsed the narrow rail may stick out at most 16 px (more would cover the
-  transcript). Compatibility mode ignores this knob and the row is hidden there.
-- **Ground glows**: adds two screen-pinned soft glows on top of the ground (the `0.6.3` look),
-  **off by default** — they do not follow the panes, so each pane transmits a different slice
-  of them and the top-left corner brightens visibly when on. Once on, a **glow strength** knob
-  (0–200%, `100%` = that look and the default; the ceiling is a conservative
-  contrast budget on Latte, see `docs/issue-32-glow-tuning.md`) and a **glow spread**
-  knob (100–250%, `100%` = the shipped radii; it only enlarges, so the light stops
-  piling up in one corner) scale the two glows only — the wash is never touched, and at either end of the
-  brightness knob the ambience collapses and the glows fade out with it.
-- **Inner panel solidity** (30–180%): some plugins render their panel **inside the composer
-  card** and borrow the host menu tokens for the material. This knob controls how much those
-  panels hide what is behind them: `100%` is the host menu own opacity (the default, i.e.
-  unchanged), dragging left is more transparent (you can read the transcript behind it, but
-  the panel looks busy) and dragging right is more solid (the panel becomes a clean plate).
-  It is **not a blur-strength knob** — the blur only has on and off, and shrinking its radius
-  does nothing (40 px and 14 px measured as the same grey wash).
-- **In-place previews**: a **ground sample strip** in the glass section (drag brightness or
-  toggle the glows and it changes on the spot — it is painted by the page ground's own rule);
-  a **code sample** under the highlight picker (reads `--shiki-token-*`, so switching to
-  italic-comments recolours it immediately); and **Show the UI** next to the mode picker,
-  which closes Settings so you can look at the real layout.
+- **Master switch & mode**: when on, the top bar, sidebar, composer, trajectory view, chat bubbles and new-session button use frosted material; off restores the stock UI completely. **Mica** uses floating frosted cards; **Compatibility** keeps the stock layout and only frosts the composer card and floating layers (smaller hit area — prefer it when performance matters).
+- **Presets**: Clear / Standard / Frosted; fine-tune with **blur** (0–40 px), **frost** (0–100%) and **backdrop brightness** (darken in dark mode / lighten in light mode, 50 = unchanged).
+- **Mica-only geometry**: **card gap** (4–24 px), **header shape** (floating card / flush), and under the floating card **header width** (follow content / custom 480–2400 px).
+- **Inner-panel solidity** (30–180%): adjusts the fill of third-party panels inside the composer card that borrow host menu tokens; it is not blur radius.
+- **Ground glows**: off by default; when enabled, adjust **strength** (0–200%) and **spread** (100–250%).
+- **Live previews**: the ground swatch, code sample and "Show the UI" preview changes and layout immediately.
 
-Glass colours follow the active theme live; all settings persist across restarts.
+Measurements and trade-offs (performance, contrast, spacing) live under `docs/` (issues #25 / #31 / #32 / #41).
 
 ### Plugin updates
 
-This plugin no longer ships its own "Check for updates" row. Since DSH `0.2.2-alpha.2` the **Plugins**
-page's detail view for this plugin includes a built-in **Versions** section: open the plugin's card to
-see whether it is current, click **Check again**, and update through the entry the host offers. That
-section appears for third-party bundles installed from an npm registry; local `link:` installs do not
-have it.
-
-Older DSH builds (`0.2.1-rc.x` and earlier) have no built-in version check; update with
-`dsh plugin --profile web add @nonamelego/dsh-catppuccin@latest` (replace the profile with yours).
+DSH's built-in **Versions** section on the plugin detail page handles updates (DSH `0.2.2-alpha.2` and later): open this plugin's card on the **Plugins** page to check and update. Install locations and manual updates for older builds are covered under **Installation** above.
 
 ## Glassmorphism
 
-**Glassmorphism** is a visual style in which panels look like frosted glass — translucent
-fills, backdrop blur (`backdrop-filter: blur()`), and glass details (rim, inner highlight,
-soft shadow) — letting the content behind show through, softened.
+The plugin adds frosted material to the top bar, sidebar, composer, trajectory view, chat bubbles and
+new-session button, with a theme-matched ambient ground and optional soft glows; glass colours always
+follow the active Catppuccin flavour. Turning it off restores the official UI exactly, and uninstalling
+leaves no residue. Controls are described under **Usage → Glass skin** above.
 
-What this plugin does:
+**Known limits:**
 
-- **Six glass areas**: top bar, sidebar, composer, trajectory view, chat
-  bubbles and the new-session button; in Mica mode they become rounded floating cards and
-  chat content scrolls *under* the glass, blurred; the collapsed sidebar becomes a
-  floating rail at the edge of the chat area (the "performance & usage" stats line is
-  *not* a glass card and stays outside it, but since `0.6.4` it sits on a **frosted
-  ground-coloured strip** so the scrolling transcript cannot read through the readouts —
-  see the `0.6.2` "fused band removed" entry and issue #29 in `0.6.4`);
-- **Page-edge gradient blur**: a blur band at the top and bottom of the viewport so
-  messages are softened as they melt past the edges (borrowed from
-  [DSH-Transparent-UI-Plugin](https://github.com/WYH66666666/DSH-Transparent-UI-Plugin)'s
-  Aqua skin);
-- **Theme-following colours**: Latte is light glass, Mocha dark glass — switching flavours
-  recolours instantly. The page ground rides the theme's own tokens plus a same-family
-  wash and two soft glows (see `docs/issue-25-ambient-ground.md`); the brightness knob
-  mixes white/black straight into its base stop;
-- **One-click toggle**: off restores the stock UI exactly; uninstalling the plugin leaves
-  nothing behind.
-
-### When Compatibility mode matches the wrong surface
-
-Compatibility mode frosts host and third-party floating surfaces through **class substrings and
-semantic attributes**, needing no cooperation from other plugins — the price is that a substring
-cannot tell a *surface* from a *row-level container inside one*. Since `0.5.8` the families it
-matches are exactly these:
-
-| Family | Anchor |
-|---|---|
-| Composer card | `[data-composer-card]` (the material is painted on its `::before`, see issue #19) |
-| Menus | `[data-menu-material='translucent']` (the host MenuSurface's own material hook — the recipe overrides the `--dsw-menu-surface-fill` / `--dsw-menu-backdrop-filter` its material plane reads) plus the hand-rolled-menu fallback `[role='menu']:not([data-menu-material]):not([data-menu-material] *)` |
-| Popovers | `[class*='popover']` / `[class*='dropdown']` (still substrings) |
-| Modal dialogs | `[role='presentation'] > [role='dialog'][aria-modal='true']` (**seat guard**: only a panel seated under `[role='presentation']`; a body-level full-screen layer is not one — see issue #34) |
-| Host right sidebar (open state only) | `[data-sidebar-right-panel][data-sidebar-right-open]` |
-
-**A new class name in a third-party plugin can still be misread.** When you hit one, work through three
-steps: **① collect evidence** (a probe snippet you paste into the console, listing every matched element
-and rule) → **② temporary relief** (inject an `!important` override from outside; this plugin
-deliberately ships **no** "custom CSS" option) → **③ report** (attach the evidence plus your DSH and
-plugin versions to [issues](https://github.com/NoNameLeGo/dsh-catppuccin-theme/issues)).
-The full write-up, the probe snippet and the history (#16 / #17 / #19) live in
-[docs/glass-mis-hits.md](docs/glass-mis-hits.md).
-
-### Environment limit: glass needs a see-through base from the host
-
-The glass layer reads, via `backdrop-filter`, **the pixels actually painted behind it**. The plugin
-only adds material to a surface — it does **not** create a transparent base for the host. If the host
-paints the window and its own containers opaque, there is nothing behind the glass to soften and the
-effect degrades to a **translucent tint**: you see the hue, but no floating/frosted depth.
-
-| Host | Result | Cause |
-|---|---|---|
-| Official Web GUI / official desktop shell | normal | window and containers provide a see-through base |
-| Some third-party DSH Desktop builds (as measured on `dsh-plugin-desktop` `2.0.17`) | translucent tint only | at the time it silently forced window material to `off` on Windows (the Mica / solid-colour setting had no effect) and painted the sidebar surface and self-drawn containers with an opaque panel colour (`--dsh-desktop-frame-fill` / `.dshDesktopSidebarSurface`, both from `--dsw-alias-bg-layer-1`); newer shell builds may differ |
-
-**The plugin will not add `!important` overrides for this**: that would make the plugin responsible for
-the host's container structure, break whenever the host changes, and step outside its "material only"
-scope. If a host later exposes native window material on Windows (`backgroundMaterial: mica/acrylic`),
-this implementation benefits with no changes.
-
-Self-check (computed values may be **identical** between a "working" and a "flat" environment — the only
-difference is whether the host provides a transparent base):
-
-```js
-const s = document.querySelector('[data-dsh-glass-surface]'), cs = getComputedStyle(s)
-console.table({ backdropFilter: cs.backdropFilter, background: cs.backgroundColor,
-  radius: cs.borderRadius, roots: [...document.documentElement.attributes]
-    .map(a => a.name).filter(n => n.includes('glass')).join(', ') })
-```
-
-Earlier versions of the third-party shell have no reliable comparison yet (we could not confirm the
-theme/glass actually reached the sidebar in that run), so no conclusion is drawn for them.
+- **Compatibility mode matches material hooks and class-name substrings**, so it cannot tell a surface from a row-level container inside it; new third-party class names can still be hit. Diagnosis, temporary stopgaps and a probe script are in [docs/glass-mis-hits.md](docs/glass-mis-hits.md).
+- **Glass needs a see-through base from the host.** The official Web GUI and official desktop shell work; some third-party DSH Desktop builds (as measured on `dsh-plugin-desktop` `2.0.17`; newer builds may differ) force window material or sidebar backgrounds opaque, leaving only a translucent tint. This plugin will not add `!important` overrides over host container structure.
+- **Third-party panels inside the composer card have a stacking ceiling**: the card establishes a `z-index: 8` stacking context, so `position: fixed` / `absolute` panels inside it cannot paint above the card. Prefer `createPortal(panel, document.body)` with viewport coordinates; see [docs/issue-41-composer-stacking-trap.md](docs/issue-41-composer-stacking-trap.md). Only with glass on; glass off is exactly upstream.
 
 ## Compatibility, permissions and failure bounds
 
@@ -387,37 +218,14 @@ theme/glass actually reached the sidebar in that run), so no conclusion is drawn
 
 | Item | Declaration |
 |---|---|
-| DSH | `>=0.1.7-rc.1` (the settings page consumes the official `dsh-client-ui-primitives` `SegmentedControl`, which only exists from `0.1.7-alpha.1`; the legacy `settingsScope` code path is kept, but 0.1.5 / 0.1.6 hosts are no longer declared supported) |
+| DSH | `>=0.1.7-rc.1` (the settings page uses `dsh-client-ui-primitives`'s `SegmentedControl`, available since `0.1.7-alpha.1`; the legacy `settingsScope` path is kept, but 0.1.5 / 0.1.6 hosts are no longer declared supported) |
 | Node.js | `>=20` |
-| Profile | `web` (the Web GUI and both desktop shells run the web UI and share this plugin); desktop profiles are named `desktop` |
+| Profile | `web` (the Web GUI and both desktop shells share this plugin); the desktop profile is `desktop` (declared) |
 | Verified versions | Per-release validation and open items live in CHANGELOG and the audit docs under `docs/` |
 
-`dsh.compatibility` (`dsh` / `dshReleases` / `dshOperations`) in `package.json` is the declaration source of
-truth: it currently lists `0.1.7-rc.1` / `0.2.0-rc.2` / `0.2.1-rc.2` / `0.2.1-rc.3` / `0.2.1-rc.5`
-(floor `>=0.1.7-rc.1`). Latest adaptation and validation records live in CHANGELOG and the audit docs
-under `docs/`; store compatibility windows are not a current maintenance target.
+`dsh.compatibility` (`dsh` / `dshReleases` / `dshOperations`) in `package.json` is the declaration source of truth: it currently lists `0.1.7-rc.1` / `0.2.0-rc.2` / `0.2.1-rc.2` / `0.2.1-rc.3` / `0.2.1-rc.5` (floor `>=0.1.7-rc.1`). Latest adaptation and validation records live in CHANGELOG and `docs/`; store compatibility windows are not a current maintenance target.
 
-Colour coverage is based on `dsh-v0.3.0-rc.1` (`bb6cdc38…`): all 231 `--dsw-*` tokens per scheme are
-covered; older `0.2.x` coverage records remain in CHANGELOG.
-
-### Third-party popovers (issue #41)
-
-The glass layer gives the composer card (`[data-composer-card]`) a **stacking context** (`z-index: 8`) —
-it has to outrank the scrolling transcript, the host's dock row and the two edge fades (`z-index: 7` for the
-last two). The price: **a `position: fixed` / `absolute` panel rendered inside the card can never paint above
-the card's layer** — a larger `z-index` only means a larger number *inside* the card.
-
-So if a third-party panel looks "covered by the transcript" or its frost turns into a flat grey block
-**while glass is on**, the panel never left the card:
-
-1. **Preferred**: `createPortal(panel, document.body)` with viewport coordinates.
-2. If it has to stay inside the card: use `position: absolute` anchored to the card (`fixed` also gets
-   re-anchored by the host's `will-change: transform` on the composer seat, shifting the panel), and
-   accept the card-layer ceiling.
-3. Raising `z-index` does not help — it cannot leave the card.
-
-Only with glass on; glass off is exactly upstream. Analysis:
-[`docs/issue-41-composer-stacking-trap.md`](docs/issue-41-composer-stacking-trap.md).
+Colour coverage is based on `dsh-v0.3.0-rc.1` (`bb6cdc38…`): all 231 `--dsw-*` tokens per scheme are covered; older `0.2.x` records remain in CHANGELOG.
 
 ### Permissions and external access
 
@@ -431,69 +239,34 @@ Only with glass on; glass off is exactly upstream. Analysis:
 
 ### Failure bounds
 
-- The plugin itself makes no update-check network requests; a failed built-in host version check
-  only affects the host's Plugins page, never themes or glass;
-- If theme registration fails, DSH's own themes keep working;
-- The only install-time script is `prepare` (used locally to build `lib/`). The repository's
-  `scripts/` (screenshots, E2E, changelog generation) are **not published** to npm
-  (`files` excludes them) and never run on install.
+- The plugin itself makes no update-check network requests; a failed built-in host version check only affects the host's Plugins page, never themes or glass.
+- If theme registration fails, DSH's own themes keep working; a glass-layer error does not affect the official UI's usability.
+- The only install-time script is `prepare` (used locally to build `lib/`). The repository's `scripts/` (screenshots, E2E, changelog generation) are **not published** to npm (`files` excludes them) and never run on install.
 
 ## Development
 
 ```sh
-pnpm install          # install dependencies
-pnpm typecheck        # tsc --noEmit for src
-pnpm typecheck:tests  # tsc --noEmit for tests
-pnpm test             # vitest
-pnpm build            # tsdown -> lib/index.js (host) + lib/client.js (browser)
+pnpm install
+pnpm build && pnpm test
 ```
 
-The palette table is generated by `scripts/generate-palettes.mjs` — **never hand-edit**
-`src/client/palettes.ts`; CHANGELOG drafts come from `pnpm changelog:gen`.
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the full command list, the generators, typedoc and local
-link debugging; state-contract migration rules are in
-[docs/state-migrations.md](docs/state-migrations.md).
+The palette table is generated by `scripts/generate-palettes.mjs` — **never hand-edit** `src/client/palettes.ts`;
+CHANGELOG drafts come from `pnpm changelog:gen`. Full commands (lint, typecheck, test:coverage, typedoc,
+generators and local link debugging) are in [CONTRIBUTING.md](CONTRIBUTING.md); state-contract migration rules
+are in [docs/state-migrations.md](docs/state-migrations.md).
 
 ## 🙋 FAQ
 
 - **Q: "Why don't I see the Catppuccin themes in the Appearance row?"**\
-  A: The stock Appearance row only lists the built-in light / dark / follow-system
-  preferences. This plugin has its own settings section: open **Settings → Catppuccin**
-  to pick one of the four flavours.
+  A: The stock Appearance row only lists the built-in light / dark / follow-system preferences. This plugin has its own settings section: open **Settings → Catppuccin** to pick one of the four flavours.
 - **Q: "How is my theme choice remembered?"**
-  A: The choice persists in DSH's official settings document (the `catppuccin` namespace,
-  stored under the DSH home, shared across every DSH instance on the machine), with
-  localStorage as an in-browser cache and cross-tab sync. So switching browser,
-  clearing site data, a custom port (`dsh web --port <custom>`) or a second desktop
-  instance never loses the preference; **DSH Desktop** (the official shell and
-  `anywhere-labs/dsh-desktop`) restores it across restarts too. The glass switch and every
-  knob persist the same way. Since 0.5.0, a legacy `catppuccin-state.json` is migrated
-  into the official settings once on first launch (the file is kept as a rollback copy).
+  A: It is stored in DSH's official settings; since 0.1.7 it lives in the active profile's `cordis.patch.yml` under this plugin's `config:` section, with `localStorage` as an instant cache and cross-tab sync. Switching browsers, clearing site data, changing ports or opening another desktop instance never loses it, and it restores after restarts; glass switches and knobs persist the same way. Since 0.5.0 the legacy `catppuccin-state.json` is migrated once on first launch and kept as a rollback copy.
+- **Q: "In a narrow window the sidebar won't auto-collapse and the main area is squeezed — is that the plugin?"**
+  A: No. That is DSH upstream behaviour: below 1024px the sidebar is collapsed by default; a manual toggle expands it to 280px and squeezes the main area. Details: [docs/issue-18-narrow-sidebar.md](docs/issue-18-narrow-sidebar.md).
 - **Q: "How do I know if this plugin has a new version?"**
-  A: Open the plugin's card on the **Plugins** page — DSH (`0.2.2-alpha.2` and later) ships a
-  built-in **Versions** section that checks npm and offers an update entry (the desktop shells use the
-  same flow; restart the app when prompted). You can also run
-  `dsh plugin --profile web add @nonamelego/dsh-catppuccin@latest` manually (or re-`add` the
-  latest version). **Desktop depends on which shell you use**: the community
-  [DSH Desktop](https://github.com/anywhere-labs/dsh-desktop) runs
-  `dsh plugin --profile desktop add @nonamelego/dsh-catppuccin@latest` in the app's own DSH terminal,
-  while the **official shell has no CLI upgrade entry point** — older builds must **remove the plugin
-  in its plugin UI, then enter the package name `@nonamelego/dsh-catppuccin` again to reinstall** and
-  restart the app. Versions before `0.2.2-alpha.2` have no built-in check and need one of these manual
-  routes; see the note and table under Install → Desktop.
+  A: Open this plugin's card on the **Plugins** page and check the built-in **Versions** section (DSH `0.2.2-alpha.2` and later); older desktop builds and manual updates are covered under **Installation** above.
 - **Q: "I ran the upgrade but the version did not change (the desktop app still shows the old one)?"**
-  A: Most likely pnpm 11's built-in **minimum release age** (`minimumReleaseAge`, default **24 hours**)
-  silently filtered the fresh release out: `pnpm add` resolves to the **previous** version inside the
-  window (installing `@beta` on release day lands on the previous beta) while the UI keeps showing the
-  target version. Three ways out, pick one:
-  ① **name the exact version** (easiest) — `@nonamelego/dsh-catppuccin@0.5.10-beta.0`; pnpm then records
-  that version in the profile's `minimumReleaseAgeExclude` automatically;
-  ② give this package a **whole-package exemption** in the profile's `pnpm-workspace.yaml` (configure once,
-  every future beta installs immediately): `minimumReleaseAgeExclude:` then a new line with
-  `  - '@nonamelego/dsh-catppuccin'`; ③ wait until the release is 24 hours old.
-  To confirm: check `version` in the profile's
-  `node_modules/@nonamelego/dsh-catppuccin/package.json` and the `specifier:` for that package in
-  `pnpm-lock.yaml`.
+  A: Most likely pnpm 11's `minimumReleaseAge` (default 24 hours) silently filtered the fresh release out. Name the exact version `@<version>` (pnpm records it in `minimumReleaseAgeExclude` automatically), or add a whole-package exemption in the profile's `pnpm-workspace.yaml` (`minimumReleaseAgeExclude: ['@nonamelego/dsh-catppuccin']`), or wait 24 hours. Confirm with `version` in `node_modules/@nonamelego/dsh-catppuccin/package.json` and the lockfile's `specifier:`.
 
 ## 💝 Credits
 

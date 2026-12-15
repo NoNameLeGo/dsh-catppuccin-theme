@@ -45,41 +45,24 @@
 
 ## 简介
 
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的
-[Catppuccin](https://github.com/catppuccin/catppuccin) 主题插件——一个包同时适配
-**Web GUI**（`dsh web`）、**桌面版**（官方 Electron 壳 `apps/desktop` 与社区 DSH Desktop，
-共用 `desktop` profile）与 **[dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI)** 终端：
-Web / 桌面端做全界面换色与玻璃质感，TUI 端自动同步四套官方主题色板。
+[DeepSeekRuntime](https://github.com/deepseek-ai/deepseek-harness) 的
+[Catppuccin](https://github.com/catppuccin/catppuccin) 主题插件——一个包同时适配 **Web GUI**
+（`dsh web`）、**桌面版**（官方 Electron 壳 `apps/desktop` 与社区 DSH Desktop，共用
+`desktop` profile）与 **[dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI)** 终端。
 
-它内置 Catppuccin 的四个主题——**Latte**、**Frappé**、**Macchiato**、**Mocha**——
-把整个界面的配色都换成对应的 Catppuccin 色板；并在设置里拥有**自己的独立分区**
-（**设置 → Catppuccin**：风味、代码高亮、自定义覆盖、玻璃质感、反馈与支持都在这一页），
-选择会自动保存、重启自动恢复。
-
-同时内置一套可开关的**玻璃质感**（Glassmorphism）皮肤：顶栏、侧边栏、
-输入框、轨迹视图、聊天气泡、新会话按钮都变成磨砂玻璃卡片，
-模糊度、磨砂度、背景亮度均可自由调节，玻璃颜色自动跟随当前
-Catppuccin 主题。
+内置 **Latte / Frappé / Macchiato / Mocha** 四个主题，并有一套可在设置里一键开关的
+**玻璃质感（Glassmorphism）**皮肤；主题、玻璃与自定义偏好自动持久化，重启后恢复。
 
 ## 特性
 
-- 🎨 四个主题：Latte（浅色）、Frappé / Macchiato / Mocha（深色）
-- 🧩 接入官方主题系统，与内置浅色 / 深色 / 跟随系统主题平级
-- 🎯 全界面配色覆盖，不只是一两个强调色
-- ⚙️ 设置页独立分区一键切换，选择自动保存、重启自动恢复
-- 🔧 **自定义 token 覆盖**：按「`--dsw-* 变量: 值`」逐条覆盖单个配色 token（例如把注释色换成蓝色），与所选风味一起持久保存
-- 🖍️ **代码块高亮风格**：默认 / 注释斜体（italic-comments）两套 shiki 风格可选
-- 🌐 中 / 英 / 日 / 韩 / 西 / 法 / 德七语文案（跟随系统语言）
-- 🪟 **玻璃质感**（云母模式）：顶栏 / 侧边栏 / 输入框 / 轨迹视图 / 聊天气泡 /
-  新会话按钮磨砂玻璃效果，设置里一键开关；云母 / 兼容双模式（兼容模式保持原版排版，
-  只给输入框卡片与浮层上玻璃），模糊度、磨砂度、
-  背景亮度自由调节（交互参考 [DSH-Transparent-UI-Plugin](https://github.com/WYH66666666/DSH-Transparent-UI-Plugin)）
-- 🌫️ **玻璃拟态细节**：页面上下边缘渐变模糊、折叠侧边栏悬浮玻璃、
-  随主题的氛围地面（同色系渐变；两枚柔光斑是**可选开关、默认关**）——内容滚入视口边缘时柔化穿过，
-  玻璃透着地面的明暗，层次更立体
-- 🎨 玻璃配色自动跟随当前 Catppuccin 主题
-- 💬 **反馈与支持**：设置区底部与插件详情页附 GitHub 链接——遇到问题可提 Issue，喜欢就点个 Star ⭐
-- 💻 **[dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI) 终端主题**：一条安装命令装进 dsh-TUI，四套主题自动同步到 `~/.dsh-tui/themes/`，见[安装 · dsh-TUI](#dsh-tui终端版主题)
+- 🎨 **四个主题**：Latte（浅色）与 Frappé / Macchiato / Mocha（深色），接入官方主题系统，覆盖整套 `--dsw-*` 配色。
+- ⚙️ **独立设置分区**（**设置 → Catppuccin**）：主题与玻璃偏好在这里切换，自动保存、重启恢复。
+- 🔧 **自定义 token 覆盖**：以 `--dsw-*: 值` 逐条覆盖单个 token，与所选风味一起持久保存。
+- 🖍️ **代码高亮风格**：默认 / 注释斜体（`italic-comments`）两套 shiki 风格。
+- 🪟 **玻璃质感**：云母（悬浮磨砂卡）与兼容（原版排版 + 局部玻璃）双模式；提供三档预设、模糊 / 磨砂 / 亮度滑条、卡片间距、顶栏形态与宽度、卡内浮层实度、可选地面光斑与就地预览。
+- 💬 **反馈与支持**：设置分区与插件详情页附 GitHub Issue / Star 链接。
+- 🌐 **七语文案**：中 / 英 / 日 / 韩 / 西 / 法 / 德，跟随系统语言。
+- 💻 **[dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI) 终端主题**：同一安装包把四套主题同步到 `~/.dsh-tui/themes/`。
 
 ## 预览
 
@@ -147,10 +130,7 @@ dsh plugin --profile web add @nonamelego/dsh-catppuccin
 
 > 📌 **旧版桌面端需手动更新**：内置的插件更新检查是 DSH `0.2.2-alpha.2` 才加入的。**内置 DSH 低于 `0.2.2-alpha.2` 的版本**（没有官方内置插件更新检查的版本；最后一个无此检查的 DSH 版本是 `0.2.1-rc.5`）要手动安装新版本——官方壳在插件界面里先删除本插件、再按包名 `@nonamelego/dsh-catppuccin` 重新安装；社区壳在应用终端执行 `dsh plugin --profile desktop add @nonamelego/dsh-catppuccin@latest`；装完重启应用。
 
-> 本插件的桌面支持以
-> **官方 web + 官方 desktop** 为维护核心。
-> 插件自身不再探测当前桌面壳或 profile：原先用于更新检查文案的 `desktopProfiles` / Electron 运行时识别
-> 已随自带更新检查一起移除（DSH `0.2.2-alpha.2` 起由宿主插件详情页负责版本检查）；设置的读写不受影响。
+> 桌面支持以 **官方 Web + 官方 desktop** 为维护核心，社区壳保持兼容。
 
 ### 方式二：从仓库安装
 
@@ -166,49 +146,26 @@ dsh plugin --profile web add https://github.com/NoNameLeGo/dsh-catppuccin-theme
 
 ### **[dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI)**（终端版）主题
 
-本节针对第三方终端前端 **[dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI)**（需先自行装好它）。
-与 Web GUI 插件同一个包，用标准的插件安装命令装进 dsh-tui profile：
+先把第三方终端前端 [dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI) 装进 `dsh-tui` profile，再装本包：
 
 ```sh
 dsh plugin --profile dsh-tui add @nonamelego/dsh-catppuccin
 ```
 
-从仓库安装同理（也可用 git 形式，效果一致）：
-
-```sh
-dsh plugin --profile dsh-tui add https://github.com/NoNameLeGo/dsh-catppuccin-theme
-```
-
-包里带一个只做主题同步的小插件行（`dsh-catppuccin-tui-themes`，不依赖任何服务）：dsh-TUI 启动时自动把四套主题 JSON 同步到 `~/.dsh-tui/themes/`，之后升级包即同步新版配色。装完启动 `dsh --profile dsh-tui`，在 dsh-TUI 里用 `/theme` 选择 **Catppuccin Latte / Frappé / Macchiato / Mocha**，或直接 `/theme catppuccin-mocha` 切换（选择会持久化，下次启动自动恢复）。
-
-> 💡 已为 Web GUI 装过本插件、同时用 dsh-TUI 的话，无需重复安装：Web 端每次
-> 启动会自动同步主题到 `~/.dsh-tui/themes/`（仅当该目录已存在）。
-
-> 📁 不想装包也可手动复制：把 `themes/*.json` 拷进 `~/.dsh-tui/themes/`
-> （Windows：`%USERPROFILE%\.dsh-tui\themes\`），只是不随版本自动更新。
-
-> ⚠️ `catppuccin-*.json` 归本插件所有、同步时会被覆盖；想自定义请改名另存。
-
-> 💡 TUI 主题只管 TUI 内部配色，终端背景由你的终端决定——建议也配上对应
-> 风味的 Catppuccin（见 [Catppuccin ports 列表](https://github.com/catppuccin/catppuccin#-ports)），观感最一致。
+包内的 `dsh-catppuccin-tui-themes` 会在启动时把四套主题 JSON 同步到 `~/.dsh-tui/themes/`；
+之后启动 dsh-TUI，用 `/theme` 选择 Catppuccin 风味即可。Web GUI 也装有本插件时，只要该目录存在
+就会自动同步，无需重复安装。也可以手动复制 `themes/*.json`，但不会随版本更新。
+⚠️ `catppuccin-*.json` 归本插件所有、同步会覆盖；想自定义请改名另存。
 
 ## 使用
 
-1. 打开 Web GUI（默认 `http://127.0.0.1:3080`）；在 [DSH Desktop](https://github.com/anywhere-labs/dsh-desktop) 中则直接打开桌面应用即可。
-2. 打开 **设置**，在左侧导航里点 **Catppuccin**（官方各节之后的独立分区）。
-3. 在 **主题** 区域选择风味：
-   **Latte**（浅色）、**Frappé**、**Macchiato** 或 **Mocha**（深色）。
-4. 打开 **跟随系统深色/浅色**：浅色时用 **Latte**、深色时用你选的风味（默认 **Mocha**），
-   随 Windows 的深浅色设置自动切换——原生标题栏和窗口按钮也会一起变。
-   深色端可单独选 Frappé / Macchiato / Mocha。
-5. 选择 **关闭（官方主题）** 则回退到官方主题——会还原你启用 Catppuccin 之前
-   的官方偏好（浅色 / 深色 / 跟随系统），而不是强制重置。
+1. 打开 `dsh web` 输出的地址，或直接打开桌面应用。
+2. 打开 **设置 → Catppuccin**（独立分区）。
+3. 在 **主题** 里选择 Latte / Frappé / Macchiato / Mocha。
+4. 可打开 **跟随系统深色/浅色**：浅色用 Latte，深色用所选风味（默认 Mocha），随系统深浅色切换，原生标题栏与窗口按钮也一起变。
+5. 选择 **关闭（官方主题）** 回到启用前的官方偏好（浅色 / 深色 / 跟随系统），不是强制重置。
 
-> 「跟随系统」一词以前指第 5 步的「关闭」，0.7.0 起两个功能分开命名，见上。
-
-> **另一处入口**：在 **插件页**（Plugins）点开本插件自己的卡片，中间会出现**同一组设置**
-> （Catppuccin 主题 / 玻璃质感 / 反馈与支持）——两处读写的是同一份偏好，改哪边都一样。
-> 该区域由宿主（≥ `0.2.0-rc.2` 的插件详情页）提供，更旧的版本上没有。
+> **另一处入口**：在 **插件** 页点开本插件卡片，也会显示同一组设置（需 DSH ≥ `0.2.0-rc.2` 的插件详情页）；两处读写同一份偏好。
 
 ### 代码高亮与自定义覆盖
 
@@ -219,126 +176,30 @@ dsh plugin --profile dsh-tui add https://github.com/NoNameLeGo/dsh-catppuccin-th
 
 ### 玻璃质感
 
-在 **设置 → Catppuccin** 页里找到 **玻璃质感** 区域：
+在 **设置 → Catppuccin → 玻璃质感** 中控制：
 
-- **总开关**：开启后顶栏、侧边栏、输入框、轨迹视图变为磨砂玻璃；
-  关闭即完全还原原生界面（无需刷新）。
-- **模式**：**云母效果**把界面改成悬浮磨砂卡片；**兼容模式**保持原版排版，
-  只把材质换成玻璃。
-- **性能**：云母效果会在**大面积区域**（顶栏、输入框、侧边栏）做背景模糊，
-  流式输出时占用 GPU 较明显（同一会话实测峰值约 80%，兼容模式不到 30%）；
-  模糊半径本身不是主因（调到 0 px 也照样计费——只要不是 `none`，每帧都要回读背景）。
-  在意占用就用**兼容模式**：它只在输入框卡片与浮层上做玻璃，命中面明显更小。
-- **预设**：**清透 / 标准 / 磨砂** 三档一键套用；想微调再用下面的滑条
-  （当前旋钮值与某档一致时该档高亮）。
-- **玻璃模糊度**（0–40 px）、**磨砂度**（0–100%）：控制玻璃的模糊半径与
-  不透明度。
-- **背景亮度**：深色模式 0–50 压暗、浅色模式 50–100 提亮（50 为原样），
-  直接调和进地面底色；拉到两端时氛围层淡出，回到纯白 / 纯黑。
-- **卡片间距**（4–24 px，**仅云母**）：悬浮卡与窗口边缘的留白，另附**紧凑 / 标准 / 宽松**三档
-  （8 / 12 / 20 px，默认标准）。只改外边距，正文列宽不变——间距是从侧栏列里扣的，所以**侧栏卡自身会变窄**；
-  折叠侧栏时窄轨最多向右探出 16px（再大会压住正文）。兼容模式与这个旋钮无关，设置里也会一并隐藏。
-- **卡内浮层实度**（30–180%）：有些插件把面板渲染在**输入卡内部**、材质直接借宿主的菜单 token。
-  这个旋钮控制那些面板遮住背后多少：`100%` 就是宿主菜单原本的不透明度（默认，等于不调整），
-  往左更透（能读出背后的对话，但面板显脏），往右更实（面板成为干净底板）。**它不是模糊强度**——
-  模糊只有开 / 关两档，把半径调小没有用（实测 40 px 与 14 px 是同一片灰）。
-- **顶栏形态**（**仅云母**）：`悬浮卡`（出厂值，0.6.x 起的样子——顶栏是一张独立磨砂卡，正文从它下面穿过）
-  或 `贴边`（上游 0.3.0 自己的通栏带：全宽、保留它的 0.5px 底发线，正文不再从下面穿过）。
-  贴边是**纯减法**：只把卡片族与那条 `-95px` 滚动位移一起关掉，不补填充 / 模糊 / 圆角，
-  所以它读起来就是「上游原样 + 本皮肤配色 + 地面」。见 `docs/glass-header-shape.md`。
-- **顶栏宽度**（**仅云母 + 悬浮卡**）：顶栏（会话标题那张卡）跟正文栏的联动关系。
-  **跟随正文**（默认）＝与消息正文字栏等宽，拖正文栏左右两侧的抓手时顶栏一起变；
-  **自定义**＝固定在 480–2400 px 的某个值，可以比正文更宽（正文栏自身有上限，标题卡不必被它卡住）。
-  这条轴存在的原因是个 bug：DSH 0.3.0 把正文宽度写在 `[data-conversation-content]` 上，
-  而顶栏是它的**兄弟节点**，CSS 读不到——详见 `docs/header-width-follow.md`。
-- **地面光斑**：在地面渐变上叠两枚**固定于屏幕**的柔光斑（`0.6.3` 的观感），**默认关**——
-  光斑不跟面板走，每块玻璃透出的是它的不同部位，打开后左上角会明显偏亮。
-  打开后还有 **光斑强度**（0–200%，`100%` 就是上述观感，默认值；上限是**保守值**，按 Latte 上文字的
-  对比度预算定，见 `docs/issue-32-glow-tuning.md`）和 **光斑范围**（100–250%，`100%` = 出厂的两枚半径；
-  只放大，用来把光摊平、别堆在角落里）——
-  强度只放大两枚光斑，**不动**洗底渐变；背景亮度拉到两端时氛围归零，光斑随之淡出。
-- **就地预览**：玻璃区里有一条**地面样本条**（拖亮度或切光斑，它当场变化——取的就是页面地面那套色）；
-  代码高亮下方有**代码样本**（直接读 `--shiki-token-*`，切「柔和注释」即刻变色）；
-  模式选择旁的 **看一眼主界面** 会关掉设置页，让你直接看真实布局。
+- **总开关与模式**：开启后顶栏、侧边栏、输入框、轨迹视图、聊天气泡与新会话按钮换成磨砂材质；关闭即完全还原原生界面。**云母**是悬浮磨砂卡片，**兼容模式**保留原版排版、只给输入卡与浮层上玻璃（命中面更小，性能敏感时优先）。
+- **预设**：清透 / 标准 / 磨砂三档；可再用**模糊度**（0–40 px）、**磨砂度**（0–100%）和**背景亮度**（深色压暗 / 浅色提亮，50 为原样）微调。
+- **仅云母的几何项**：**卡片间距**（4–24 px）、**顶栏形态**（悬浮卡 / 贴边）、悬浮卡下的**顶栏宽度**（跟随正文 / 自定义 480–2400 px）。
+- **卡内浮层实度**（30–180%）：调整输入卡内借用宿主菜单 token 的第三方面板填充，不是模糊半径。
+- **地面光斑**：默认关；开启后可调**强度**（0–200%）与**范围**（100–250%）。
+- **就地预览**：地面样本条、代码样本与「看一眼主界面」会即时展示效果。
 
-玻璃配色自动跟随当前主题，切换 Latte / Frappé / Macchiato / Mocha 时即时
-变色；所有设置跨重启自动恢复。
+各项实测与取舍（性能、对比度、间距等）见 `docs/` 下的 issue #25 / #31 / #32 / #41 等文档。
 
 ### 插件更新
 
-本插件**不再自带**「检查更新」设置行。DSH 自 `0.2.2-alpha.2` 起已在**插件详情页**提供内置的
-「版本」区域：在 **插件** 页打开本插件卡片，即可看到是否已是最新版本、点「重新检查」，并直接从
-宿主提供的入口更新。该区域只对从 npm registry 安装的第三方 bundle 出现；本地 `link:` 等安装没有。
-
-更早的 DSH（`0.2.1-rc.x` 及以前）没有内置版本检查；需要升级时可手动执行
-`dsh plugin --profile web add @nonamelego/dsh-catppuccin@latest`（profile 换成你的实际名称）。
+由 DSH 的**插件详情页内置「版本」区**负责（`0.2.2-alpha.2` 起）：在 **插件** 页打开本插件卡片即可检查并更新。安装位置与旧版手动更新方式见上面「安装」部分。
 
 ## 玻璃拟态（Glassmorphism）
 
-**玻璃拟态**是一种视觉风格：界面面板像一片磨砂玻璃——半透明填充、
-背景模糊（`backdrop-filter: blur()`）和玻璃细节（描边、内高光、柔和投影），
-透过它能看到并柔化背后的内容。
+本插件给顶栏、侧边栏、输入框、轨迹视图、聊天气泡与新会话按钮加磨砂材质，地面随主题生成同色系渐变与可选柔光斑；玻璃颜色始终跟随当前 Catppuccin 风味。关闭开关即完全还原官方界面，卸载不留残留。控件的使用见上面「使用 → 玻璃质感」。
 
-本插件的具体效果：
+**已知边界：**
 
-- **六个区域玻璃化**：顶栏、侧边栏、输入框、轨迹视图、聊天气泡
-  和新会话按钮；云母模式下成为带圆角的悬浮卡片，聊天内容滚动时从玻璃
-  下方穿过、被模糊；折叠侧边栏时导航条同样悬浮在聊天区边缘
-  （「性能与用量」统计行不套玻璃卡、留在卡外，但自 `0.6.4` 起它下面有一条**同色磨砂背板**，
-  防止滚动正文从状态栏读数底下透出——见 CHANGELOG 的 `0.6.2`「拆除融合带」与 `0.6.4` 的 issue #29）；
-- **页面边缘渐变模糊**：视口上下各有一条渐变模糊带，消息滚到边缘时被
-  柔化穿过——内容在边界「融化」（借鉴
-  [DSH-Transparent-UI-Plugin](https://github.com/WYH66666666/DSH-Transparent-UI-Plugin)
-  的 Aqua 皮肤）；
-- **配色自动跟随主题**：Latte 是浅色玻璃、Mocha 是深色玻璃，切换主题即时
-  变色；页面地面取当前主题色，叠同色系渐变与柔光斑，背景亮度旋钮调和进
-  地面底色（详见 `docs/issue-25-ambient-ground.md`）；
-- **一键开关**：关闭即完全还原原生界面，插件卸载不留任何残留。
-
-### 兼容模式误命中了别的面？
-
-兼容模式靠**类名子串与语义属性**给宿主与第三方插件的悬浮面加玻璃，不需要插件配合——
-代价是子串匹配**无法区分「面」与「面里的行级容器」**。自 `0.5.8` 起，明确会被命中的族只剩这些：
-
-| 族 | 锚点 |
-|---|---|
-| 输入框卡片 | `[data-composer-card]`（材质画在它的 `::before` 上，见 issue #19） |
-| 菜单 | `[data-menu-material='translucent']`（宿主 MenuSurface 的材质钩子；配方覆写它自带材质面读的 `--dsw-menu-surface-fill` / `--dsw-menu-backdrop-filter`）+ 手写菜单兜底 `[role='menu']:not([data-menu-material]):not([data-menu-material] *)` |
-| 弹出层 | `[class*='popover']` / `[class*='dropdown']`（子串，但**只命中每族最外层**——根守卫 `:not([class*='popover'] *)`，见 issue #46） |
-| 模态框 | `[role='presentation'] > [role='dialog'][aria-modal='true']`（**座位守卫**：只命中挂在 `[role='presentation']` 下面的面板；body 直挂的全屏浮层不算，见 issue #34） |
-| 宿主右侧栏（仅展开态） | `[data-sidebar-right-panel][data-sidebar-right-open]`（**容器本身**；`[class*='panel']` 那半条已在 issue #46 删除——它在这个宿主里永远匹配不到） |
-
-**第三方插件里新出现的类名仍可能被误命中**。遇到时走三步：**① 只读取证**（一段粘进控制台的探针脚本，
-列出命中的元素与规则）→ **② 临时止血**（外部注入一条 `!important` 还原；本插件**不**提供
-「自定义 CSS」配置项）→ **③ 反馈**（把取证输出连同 DSH 与插件版本提到
-[issues](https://github.com/NoNameLeGo/dsh-catppuccin-theme/issues)）。
-三步的完整说明、探针脚本与历史（#16 / #17 / #19）见 [docs/glass-mis-hits.md](docs/glass-mis-hits.md)。
-
-### 环境限制：玻璃需要宿主提供可透出的底色
-
-玻璃层用 `backdrop-filter` 读取**它背后实际被画出来的像素**。本插件只负责给面加材质，
-**不负责给宿主造透明底**：宿主若把窗口与自绘容器刷成不透明色，玻璃面背后就没有可柔化的
-内容，效果退化为**半透明叠色**——能看到色调，看不到悬浮/磨砂层次。
-
-| 宿主 | 表现 | 原因 |
-|---|---|---|
-| 官方 Web GUI / 官方桌面壳 | 正常 | 窗口与容器提供可透出的底 |
-| 部分第三方 DSH Desktop 版本（截至 `dsh-plugin-desktop` `2.0.17` 的实测） | 仅半透明叠色 | 当时 Windows 上静默把窗口材质强制为 `off`（设置里的 Mica/纯色选项选了不生效）；同时把侧栏表面与自绘容器刷成不透明面板色（`--dsh-desktop-frame-fill` / `.dshDesktopSidebarSurface` 取 `--dsw-alias-bg-layer-1`）。壳更新后可能已变化 |
-
-**本插件不会为此加 `!important` 覆写**：那等于让插件去接宿主的容器结构，宿主一改就碎，
-也偏离「只改材质」的定位。宿主将来若能提供 Windows 原生窗口材质（`backgroundMaterial: mica/acrylic`），
-本套实现无需改动即可受益。
-
-自查（玻璃「正常」与「观感平」返回的 computed 值可能**完全相同**，差别只在宿主有没有给出透明底）：
-
-```js
-const s = document.querySelector('[data-dsh-glass-surface]'), cs = getComputedStyle(s)
-console.table({ backdropFilter: cs.backdropFilter, background: cs.backgroundColor,
-  radius: cs.borderRadius, roots: [...document.documentElement.attributes]
-    .map(a => a.name).filter(n => n.includes('glass')).join(', ') })
-```
-
-更早的第三方壳版本尚无可靠对照（无法确认当时主题/玻璃是否真的作用到侧栏），暂不下结论。
+- **兼容模式靠材质钩子与类名子串匹配**，无法区分「面」和「面里的行级容器」；新第三方类名仍可能被误命中。排查、临时止血与探针脚本见 [docs/glass-mis-hits.md](docs/glass-mis-hits.md)。
+- **玻璃需要宿主提供可透出的底色**。官方 Web 与官方桌面正常；部分第三方 DSH Desktop 版本（截至 `dsh-plugin-desktop` `2.0.17` 的实测，之后可能变化）会把窗口材质或侧栏底刷成不透明，此时玻璃只表现为半透明叠色。本插件不为此加 `!important` 覆写宿主容器结构。
+- **输入卡内的第三方浮层有层叠上限**：输入卡建立 `z-index: 8` 的层叠上下文，卡内 `position: fixed` / `absolute` 面板最高只能到卡层。首选 `createPortal(panel, document.body)` + 视口定位；详见 [docs/issue-41-composer-stacking-trap.md](docs/issue-41-composer-stacking-trap.md)。仅玻璃开启时存在，关玻璃 = 上游原样。
 
 ## 兼容性、权限与失败边界
 
@@ -346,34 +207,16 @@ console.table({ backdropFilter: cs.backdropFilter, background: cs.backgroundColo
 
 | 项 | 声明 |
 |---|---|
-| DSH | `>=0.1.7-rc.1`（设置页消费官方 `dsh-client-ui-primitives` 的 `SegmentedControl`，该导出自 `0.1.7-alpha.1` 起才有；旧的 `settingsScope` 通道代码保留，但 0.1.5 / 0.1.6 宿主不再声明支持） |
+| DSH | `>=0.1.7-rc.1`（设置页使用 `dsh-client-ui-primitives` 的 `SegmentedControl`，自 `0.1.7-alpha.1` 起提供；旧 `settingsScope` 通道代码保留，但 0.1.5 / 0.1.6 宿主不再声明支持） |
 | Node.js | `>=20` |
-| Profile | `web`（Web GUI 与两个桌面壳都启动 web 界面，共用本插件）；桌面端默认 profile 名为 `desktop`（已声明） |
+| Profile | `web`（Web GUI 与两个桌面壳共用本插件）；桌面端默认 profile 名为 `desktop`（已声明） |
 | 已验证版本 | 逐版验证与遗留项见 CHANGELOG 与 `docs/` 下的审计文档 |
 
 `package.json` 的 `dsh.compatibility`（`dsh` / `dshReleases` / `dshOperations`）是兼容声明的真源：
 当前声明 `0.1.7-rc.1` / `0.2.0-rc.2` / `0.2.1-rc.2` / `0.2.1-rc.3` / `0.2.1-rc.5`（兼容下限 `>=0.1.7-rc.1`）。
-最新适配与验证记录见 CHANGELOG 与 `docs/` 下的审计文档；商城兼容窗口不作为当前维护目标。
+最新适配与验证记录见 CHANGELOG 与 `docs/` 审计；商城兼容窗口不作为当前维护目标。
 
-色彩覆盖以 `dsh-v0.3.0-rc.1`（`bb6cdc38…`）的 `design-platform.css` 为基线：每方案 231 个 `--dsw-*` token
-全覆盖；旧版 `0.2.x` 的覆盖记录保留在 CHANGELOG 中。
-
-### 第三方插件的浮层约定（issue #41）
-
-玻璃层给输入卡（`[data-composer-card]`）建立了**层叠上下文**（`z-index: 8`），因为它必须压住滚动的转录区、
-宿主 dock 行与上下渐隐带（后两者都是 `z-index: 7`）。代价是：**渲染在卡内的 `position: fixed` / `absolute`
-弹出面板，最高只能到卡这一层**——面板写多大的 `z-index` 都只是「卡内的数字」。
-
-所以装了别的插件、在**玻璃开启**时看到它的面板「被正文盖住」或「毛玻璃变成一整块灰」，不是那个面板自己的
-问题，是它没离开卡片：
-
-1. **首选**：`createPortal(panel, document.body)`，用视口坐标定位。
-2. 必须在卡内渲染：改成 `position: absolute` + 卡内定位（`fixed` 还会被宿主的
-   `will-change: transform` 重新锚定到 composer 座位，位置会整体偏），并接受「最高到卡层」。
-3. 调大 `z-index` 没用——跨不出卡。
-
-只在**玻璃开启**时存在；关掉玻璃 = 上游原样。分析与取证见
-[`docs/issue-41-composer-stacking-trap.md`](docs/issue-41-composer-stacking-trap.md)。
+色彩覆盖以 `dsh-v0.3.0-rc.1`（`bb6cdc38…`）的 `design-platform.css` 为基线：每方案 231 个 `--dsw-*` token 全覆盖；旧版 `0.2.x` 的覆盖记录保留在 CHANGELOG 中。
 
 ### 权限与外部访问
 
@@ -387,68 +230,34 @@ console.table({ backdropFilter: cs.backdropFilter, background: cs.backgroundColo
 
 ### 失败边界
 
-- 插件自身无更新检查网络请求；DSH 内置的版本检查失败只影响宿主的插件页，不影响主题与玻璃；
-- 主题注册失败时 DSH 自身主题照常可用；
+- 插件自身无更新检查网络请求；DSH 内置的版本检查失败只影响宿主的插件页，不影响主题与玻璃。
+- 主题注册失败时 DSH 自身主题照常可用；玻璃层异常不影响官方界面可用。
 - 安装期只执行 `prepare`（本地用它构建 `lib/`）。仓库里的 `scripts/`（截图、E2E、changelog 生成）**不随 npm 包发布**（`files` 不含 `scripts`），也不会在安装时执行。
 
 ## 开发
 
 ```sh
-pnpm install          # 装依赖
-pnpm typecheck        # tsc --noEmit：src 的类型检查
-pnpm typecheck:tests  # tsc --noEmit：tests 的类型检查
-pnpm test             # vitest
-pnpm build            # tsdown -> lib/index.js（服务端）+ lib/client.js（浏览器）
+pnpm install
+pnpm build && pnpm test
 ```
 
 配色表由 `scripts/generate-palettes.mjs` 生成，**不要手改** `src/client/palettes.ts`；
-CHANGELOG 草稿由 `pnpm changelog:gen` 从 conventional 提交里产出。
-完整命令清单、生成器与 typedoc、本地 link 调试见 [CONTRIBUTING.md](CONTRIBUTING.md)；
-状态契约的版本迁移约定见 [docs/state-migrations.md](docs/state-migrations.md)。
+CHANGELOG 草稿由 `pnpm changelog:gen` 产出。完整命令（lint、typecheck、test:coverage、typedoc、
+生成器与本地 link 调试）见 [CONTRIBUTING.md](CONTRIBUTING.md)；状态契约迁移约定见
+[docs/state-migrations.md](docs/state-migrations.md)。
 
 ## 🙋 常见问题
 
 - Q: **_"为什么外观行里看不到 Catppuccin 主题？"_**\
-  A: 官方外观行只列出内置的浅色/深色/跟随系统偏好。本插件有自己的独立设置分区：
-  打开 **设置 → Catppuccin** 即可选择四个风味。
+  A: 官方外观行只列出内置的浅色/深色/跟随系统偏好。本插件有自己的独立设置分区：打开 **设置 → Catppuccin** 即可选择四个风味。
 - Q: **_"我的主题选择是怎么记住的？"_**
-  A: 选择持久保存在 DSH 的官方设置里（同一台机器的 DSH 共享这份偏好），浏览器
-  localStorage 作为即时缓存与多标签页同步。落点随 DSH 版本而异：**0.1.6 及更早**
-  存于 DSH home 下的官方 settings 文档（`catppuccin` 命名空间）；**0.1.7 起**上游
-  改为「插件配置表单」，落点是当前 profile 的 patch 文件里本插件的 `config:` 段
-  （本插件两套都支持，按宿主实际提供的服务自动选择）。因此换浏览器、清站点数据、
-  自定义端口（`dsh web --port`）或再开一个桌面实例，偏好都不会丢；
-  **DSH Desktop**（官方壳与 `anywhere-labs/dsh-desktop`）同样跨重启自动恢复。
-  玻璃质感开关与各旋钮同样持久保存。0.5.0 起旧版 `catppuccin-state.json`
-  会在首次启动时一次性迁移进官方设置（文件保留作回退）。
-- Q: **_"窄窗口下侧边栏没有自动收起、主内容区被压得很窄，是插件的问题吗？"_**\
-  A: 不是。这是 DSH 上游 `ui-layout` 的行为：视口 **< 1024px** 时侧栏**默认自动收起**；
-  只有你手动点过侧栏开关，它才会以 280px 展开并挤压主区（主区 = 视口宽 − 280，501px
-  窗口下就是 221px），再点一次即收回。上游把这个「窄帧手动展开挤压」列为已知限制。
-  侧栏滚动条也是上游的**指针可达性**提示：指针不在侧栏内时不绘制，移进去（或直接滚轮）
-  就会出现。逐项实测读数与上游代码坐标见
-  [docs/issue-18-narrow-sidebar.md](docs/issue-18-narrow-sidebar.md)。
+  A: 保存在 DSH 官方设置中；0.1.7 起落在当前 profile 的 `cordis.patch.yml` 里本插件的 `config:` 段，`localStorage` 只做即时缓存与多标签同步。因此换浏览器、清站点数据、换端口或再开一个桌面实例都不会丢，重启自动恢复；玻璃开关与各旋钮同样持久化。0.5.0 起旧版 `catppuccin-state.json` 会在首次启动时一次性迁移，原文件保留作回退。
+- Q: **_"窄窗口下侧边栏没有自动收起、主内容区很窄，是插件的问题吗？"_**
+  A: 不是。DSH 上游行为：视口 < 1024px 时侧栏默认自动收起；手动点开后会以 280px 展开并挤压主区。详见 [docs/issue-18-narrow-sidebar.md](docs/issue-18-narrow-sidebar.md)。
 - Q: **_"怎么知道这个插件有没有新版本？"_**
-  A: 打开 **插件** 页进入本插件详情页——DSH（`0.2.2-alpha.2` 起）自带「版本」区，
-  会检查 npm 上的新版本并直接提供更新入口（桌面壳同样适用，更新后按提示重启应用）；
-  旧版 DSH 或想手动安装时可以执行
-  `dsh plugin --profile web add @nonamelego/dsh-catppuccin@latest`
-  （或重新 `add` 最新版）。
-  **桌面版要分壳**：社区壳 [DSH Desktop](https://github.com/anywhere-labs/dsh-desktop) 在应用内的
-  DSH 终端里用 `dsh plugin --profile desktop add @nonamelego/dsh-catppuccin@latest`；
-  **官方壳没有命令行升级入口**，旧版要在插件界面里**先删掉本插件，再重新填一遍包名
-  `@nonamelego/dsh-catppuccin` 安装**。`0.2.2-alpha.2` 之前的版本没有内置检查，需按上述方式手动更新。
-  详见上面「安装 → 桌面版」的对照表与注释。
-- Q: **_"升级命令跑了，但版本没变（桌面版重启后也还是旧的）？"_**\
-  A: 大概率是 pnpm 11 内置的**最小发布年龄**（`minimumReleaseAge`，默认 **24 小时**）把刚发布的版本
-  静默过滤掉了：`pnpm add` 会解析到**上一个**符合窗口的版本（例如新 beta 发布当天去装 `@beta`，
-  实际装到的仍是上一个 beta），而界面显示的却是目标版本。三条出路，任选其一：
-  ① **指名精确版本**（最省事）——`@nonamelego/dsh-catppuccin@0.5.10-beta.0`，pnpm 会自动把该版本
-  写进当前 profile 的 `minimumReleaseAgeExclude`；② 在当前 profile 的 `pnpm-workspace.yaml` 里
-  给本包**整包豁免**（一次配置，之后每个新 beta 都能立刻装）：
-  `minimumReleaseAgeExclude:` 换行再加 `  - '@nonamelego/dsh-catppuccin'`；③ 等版本发布满 24 小时。
-  判断方法：看 profile 里 `node_modules/@nonamelego/dsh-catppuccin/package.json` 的 `version`,
-  以及 `pnpm-lock.yaml` 里那个包的 `specifier:`。
+  A: 在 **插件** 页进入本插件详情页，看内置「版本」区（DSH `0.2.2-alpha.2` 起）；旧版桌面端与手动更新方式见上面「安装」部分。
+- Q: **_"升级命令跑了，但版本没变（桌面版重启后也还是旧的）？"_**
+  A: 多半是 pnpm 11 的 `minimumReleaseAge`（默认 24 小时）静默过滤了刚发布的版本。可直接指定精确版本 `@<version>`（pnpm 会自动写入 `minimumReleaseAgeExclude`），或在当前 profile 的 `pnpm-workspace.yaml` 给本包整包豁免（`minimumReleaseAgeExclude: ['@nonamelego/dsh-catppuccin']`），或等满 24 小时。核对已装 `node_modules/@nonamelego/dsh-catppuccin/package.json` 的 `version` 与 lockfile 的 `specifier:` 即可。
 
 ## 💝 致谢
 
