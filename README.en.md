@@ -56,7 +56,7 @@ glass skin on Web / Desktop, and the four official theme palettes auto-synced to
 
 It ships all four Catppuccin flavours — **Latte**, **Frappé**, **Macchiato**, **Mocha** —
 remapping the whole interface to the matching palette, with a **settings section of its own**
-(**Settings → Catppuccin**: flavour, code highlighting, token overrides, glass, update check, feedback).
+(**Settings → Catppuccin**: flavour, code highlighting, token overrides, glass, feedback).
 Your choice is persisted and restored after restarts.
 
 It also includes an optional **glassmorphism** skin: the top bar, sidebar, composer,
@@ -82,9 +82,6 @@ Catppuccin theme automatically.
   rail when the sidebar is collapsed, an ambient theme-following ground (a same-family
   wash; the two soft glows are an **opt-in switch, off by default**) — content softens as it scrolls under the panes
 - 🎨 Glass colours follow the current Catppuccin theme
-- 🔄 **Update check**: one-click "Check for updates" in Settings compares the latest npm
-  version and gives you a copyable upgrade command; **auto-check is on by default** (once at
-  startup, then every 6 hours) and the release channel switches between stable and beta
 - 💬 **Feedback & support**: GitHub links at the bottom of the settings section and the
   plugin's detail page — open an issue when something breaks, star the repo if you like it
 - 💻 **[dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI) terminal themes**: one command installs into
@@ -139,34 +136,34 @@ Restart `dsh web` after installing — `dsh plugin` adds it to the profile's bun
 Use the profile name of your choice in place of `web` (e.g. `headless`).
 
 **Desktop**: the official desktop shell and the community desktop shell both read the **same profile**
-`$DSH_HOME/profiles/desktop`, but **they install/upgrade plugins in completely different, non-interchangeable
-ways** — pick the column that matches your shell:
+`$DSH_HOME/profiles/desktop`, but **they install plugins in different, non-interchangeable ways**.
+Since DSH `0.2.2-alpha.2` both can upgrade from the built-in **Versions** section on the plugin detail page;
+older builds need a manual install (see the note below) — pick the install column that matches your shell:
 
 | | Official desktop shell ([DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) app) | Community shell ([DSH Desktop](https://github.com/anywhere-labs/dsh-desktop)) |
 |---|---|---|
 | **Install** | Its **plugin UI** → add plugin → enter the package name `@nonamelego/dsh-catppuccin` (Git URLs / tarballs / local paths are accepted too) | In the app's own **DSH terminal**:<br>`dsh plugin --profile desktop add @nonamelego/dsh-catppuccin` |
-| **Upgrade** | **Remove the plugin in the plugin UI, then enter the same package name again to reinstall it** (v0.2.0 has no upgrade entry point and no version picker) | The same `update` command as web:<br>`dsh plugin --profile desktop update @nonamelego/dsh-catppuccin` |
+| **Upgrade** | Open this plugin's detail page from the **Plugins** page and use the built-in **Versions** section to check for and install updates (DSH ≥ `0.2.2-alpha.2`); restart the app if prompted | Same flow: open this plugin's detail page from the **Plugins** page and use the built-in **Versions** section; older versions need a manual install (see the note below) |
 | Runs pnpm | The app's bundled pnpm | The app's bundled pnpm |
 
-Either way, **restart the desktop app** to load the new version.
+After installing or updating, **restart the desktop app** when prompted to load the new version.
 
-> ⚠️ **Do not mix the columns**: the official shell's plugin UI does not run commands, and the community
-> shell's `update` command does not apply to the official shell. Also, **the plain `dsh` on your system PATH
+> ⚠️ **Do not mix the columns when installing or manually updating**: the official shell's plugin UI does not run commands, and the community shell's manual install command does not apply to the official shell. Also, **the plain `dsh` on your system PATH
 > cannot manage `desktop` in either shell** — upstream reserves that profile name and rejects it with
 > `error: profile "desktop" is managed exclusively by the Electron application`. To use the CLI, use another
 > profile name (`web`, `headless`, `dsh-tui`).
+
+> 📌 **Older desktop builds need a manual update**: the built-in plugin update check was added in DSH `0.2.2-alpha.2`. Desktop builds with embedded DSH **before `0.2.2-alpha.2`** (which have no official built-in plugin update check; the last DSH release without it is `0.2.1-rc.5`) must install new versions manually — in the official shell remove the plugin in its plugin UI, then reinstall it by the package name `@nonamelego/dsh-catppuccin`; in the community shell run `dsh plugin --profile desktop add @nonamelego/dsh-catppuccin@latest` in its terminal, then restart the app.
 
 > **Two desktop shells, one profile**: the official
 > [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) monorepo ships
 > `apps/desktop` / `apps/desktop-host` (Electron), and the community
 > [DSH Desktop](https://github.com/anywhere-labs/dsh-desktop) does the same — both boot
 > `$DSH_HOME/profiles/desktop`, so a plugin installed once works in either. This plugin's desktop support
-> targets the **official web + desktop** builds; the community shell's `desktopProfiles` service probe
-> is kept. The official shell's profile process carries **no** dedicated env marker (its
-> `DSH_DESKTOP_NODE_EXECUTABLE` is injected only into its package-install children), so the plugin
-> detects that shell through the **Electron-as-node runtime** (`process.versions.electron`) instead —
-> the profile name shown in the upgrade copy is therefore correct, and settings reads/writes are
-> unaffected (see the comment in `src/profile-detect.ts`).
+> targets the **official web + desktop** builds. It no longer probes which desktop shell or profile is
+> running: the `desktopProfiles` / Electron-runtime detection behind its old update-check copy was
+> removed together with that feature (DSH `0.2.2-alpha.2` and later handle version checks on the
+> plugin detail page); settings reads/writes are unaffected.
 
 ### Option 2: from the repository
 
@@ -233,7 +230,7 @@ installing, launch `dsh --profile dsh-tui` and pick the theme with `/theme` —
 > "Follow system" used to name step 5; since 0.7.0 the two are separate controls, as above.
 
 > **Second entrance**: open this plugin's own card on the **Plugins** page and the middle of
-> its detail page shows the **same settings** (Catppuccin theme / Glass / Check for updates /
+> its detail page shows the **same settings** (Catppuccin theme / Glass /
 > Feedback & support) — both read and write one set of preferences, so either place works.
 > That area comes from the host's plugin detail page (`0.2.0-rc.2` and later); older versions do not have it.
 
@@ -294,26 +291,16 @@ The **Glass** section lives on the **Settings → Catppuccin** page:
 
 Glass colours follow the active theme live; all settings persist across restarts.
 
-### Check for plugin updates
+### Plugin updates
 
-On the **Settings → Catppuccin** page, below **Glass**:
+This plugin no longer ships its own "Check for updates" row. Since DSH `0.2.2-alpha.2` the **Plugins**
+page's detail view for this plugin includes a built-in **Versions** section: open the plugin's card to
+see whether it is current, click **Check again**, and update through the entry the host offers. That
+section appears for third-party bundles installed from an npm registry; local `link:` installs do not
+have it.
 
-- Clicking **Check for updates** compares the latest npm version with the installed one:
-  up to date → shows the current version; newer → shows the new version plus a copyable
-  upgrade command (the profile name is detected automatically, falling back to `web`).
-- **Auto-check**: on by default — once after startup, then every 6 hours (switch it off on this row);
-  the **Channel** picks **Stable** (follows `latest` only) or **Beta** (prereleases too).
-- Locally linked / source installs (`link:` / `file:` / git) don't show an npm upgrade
-  command — you'll be told to `git pull` or rebuild instead.
-- Channel policy: stable builds follow the `latest` tag; prereleases follow both `latest`
-  and `beta` (the upgrade command automatically carries `@beta`). Offline or network
-  failures show the reason and offer a retry.
-- The upgrade path follows the **host**: the **official desktop build** (DeepSeek Harness
-  client) gets no command line — it has no reachable terminal — so this row shows the
-  **`package@channel`** spec and tells you to delete the plugin on the **Plugins** page and
-  reinstall it (the same path as the desktop section above). The **community desktop shell**
-  and **web** keep the copyable `dsh plugin …` command. The host classifies itself
-  (`web` / `community-desktop` / `official-desktop`); you do not pick.
+Older DSH builds (`0.2.1-rc.x` and earlier) have no built-in version check; update with
+`dsh plugin --profile web add @nonamelego/dsh-catppuccin@latest` (replace the profile with yours).
 
 ## Glassmorphism
 
@@ -374,7 +361,7 @@ effect degrades to a **translucent tint**: you see the hue, but no floating/fros
 | Host | Result | Cause |
 |---|---|---|
 | Official Web GUI / official desktop shell | normal | window and containers provide a see-through base |
-| Third-party DSH Desktop (`dsh-plugin-desktop` `2.0.17`) | translucent tint only | on Windows it silently forces window material to `off` (the Mica / solid-colour setting has no effect), and paints the sidebar surface and its self-drawn containers with an opaque panel colour (`--dsh-desktop-frame-fill` / `.dshDesktopSidebarSurface`, both sourced from `--dsw-alias-bg-layer-1`) |
+| Some third-party DSH Desktop builds (as measured on `dsh-plugin-desktop` `2.0.17`) | translucent tint only | at the time it silently forced window material to `off` on Windows (the Mica / solid-colour setting had no effect) and painted the sidebar surface and self-drawn containers with an opaque panel colour (`--dsh-desktop-frame-fill` / `.dshDesktopSidebarSurface`, both from `--dsw-alias-bg-layer-1`); newer shell builds may differ |
 
 **The plugin will not add `!important` overrides for this**: that would make the plugin responsible for
 the host's container structure, break whenever the host changes, and step outside its "material only"
@@ -403,15 +390,15 @@ theme/glass actually reached the sidebar in that run), so no conclusion is drawn
 | DSH | `>=0.1.7-rc.1` (the settings page consumes the official `dsh-client-ui-primitives` `SegmentedControl`, which only exists from `0.1.7-alpha.1`; the legacy `settingsScope` code path is kept, but 0.1.5 / 0.1.6 hosts are no longer declared supported) |
 | Node.js | `>=20` |
 | Profile | `web` (the Web GUI and both desktop shells run the web UI and share this plugin); desktop profiles are named `desktop` |
-| Verified exact version | `0.2.1-rc.2`: real-device acceptance on the official desktop shell — plugin boots, tokens apply, glass recipe intact, **settings writes really reach `cordis.patch.yml`** (they did not before the fix) and are adopted back after a restart ([audit](docs/desktop-0.2.1-adaptation-audit.md)); `0.2.0-rc.2`: boot-level e2e on the official shell's bundled runtime (19/19), real desktop-window pixels and the title-bar colour chain, `configForms` persistence ([audit](docs/desktop-0.2.0-adaptation-audit.md)); `0.1.7-rc.1`: installed, started, persisted a setting to disk and restored it across a restart in a real profile ([evidence](docs/issue-15-settings-seam-0.1.7.md)); `0.1.7-rc.2`: boot-level e2e and live-page sampling of the glass layer (issues #16 / #17); `0.1.5-rc.1`: boot-level e2e rerun under the CI recipe (**historical**, below the current floor) |
+| Verified versions | Per-release validation and open items live in CHANGELOG and the audit docs under `docs/` |
 
-`dsh.compatibility` (`dsh` / `dshReleases` / `dshOperations`) in `package.json` **declares only the
-three currently supported lines**: `0.1.7-rc.1` / `0.2.0-rc.2` / `0.2.1-rc.2` (floor `>=0.1.7-rc.1`).
-Earlier `0.1.5-rc.*` / `0.1.7-alpha.*` runs are records of what was verified **at the time** and are no
-longer declared.
+`dsh.compatibility` (`dsh` / `dshReleases` / `dshOperations`) in `package.json` is the declaration source of
+truth: it currently lists `0.1.7-rc.1` / `0.2.0-rc.2` / `0.2.1-rc.2` / `0.2.1-rc.3` / `0.2.1-rc.5`
+(floor `>=0.1.7-rc.1`). Latest adaptation and validation records live in CHANGELOG and the audit docs
+under `docs/`; store compatibility windows are not a current maintenance target.
 
-Colour coverage is based on `dsh-v0.2.0-rc.2`'s `design-platform.css`: all 190 `--dsw-*` tokens per
-scheme (static 77 / alias 101 / specific 11 / non-family 1), including the 17 aliases added in 0.2.0.
+Colour coverage is based on `dsh-v0.3.0-rc.1` (`bb6cdc38…`): all 231 `--dsw-*` tokens per scheme are
+covered; older `0.2.x` coverage records remain in CHANGELOG.
 
 ### Third-party popovers (issue #41)
 
@@ -436,16 +423,16 @@ Only with glass on; glass off is exactly upstream. Analysis:
 
 | Category | Purpose | Bound |
 |---|---|---|
-| File reads | Identify the active profile and install source (directory names under `$DSH_HOME/profiles/`); one-off read of the legacy state file `~/.dsh/catppuccin-state.json` for migration | Read-only. `DSH_HOME` comes from `process.env.DSH_HOME`, defaulting to `~/.dsh` |
+| File reads | One-off read of the legacy state file `~/.dsh/catppuccin-state.json` for migration | Read-only. `DSH_HOME` comes from `process.env.DSH_HOME`, defaulting to `~/.dsh`; profile directories are no longer probed |
 | File writes | Sync the four TUI theme JSONs into `~/.dsh-tui/themes/` (dsh-TUI reads themes only from there; no registration API) | That one directory only; a strict no-op when `~/.dsh-tui` does not exist. Settings themselves are written by DSH's settings service, through its official services |
-| Network | The "check for updates" row reads npm registry metadata for `@nonamelego/dsh-catppuccin`; the page then fetches the result from this plugin's own host route | `registry.npmjs.org` and the same-origin plugin route only. **No telemetry, no reporting.** Offline, the row errors and nothing else is affected |
+| Network | None | The plugin makes no network requests and has no telemetry; DSH's built-in plugin version check is host-driven |
 | Commands | None | No subprocesses, no shell |
-| Credentials | None | No tokens, keys or passwords; only `DSH_HOME` and desktop-shell marker environment variables are read |
+| Credentials | None | No tokens, keys or passwords; only `DSH_HOME` is read |
 
 ### Failure bounds
 
-- A failed update check (offline, registry error, rate limit) affects only that settings
-  row — it never blocks startup, themes or glass;
+- The plugin itself makes no update-check network requests; a failed built-in host version check
+  only affects the host's Plugins page, never themes or glass;
 - If theme registration fails, DSH's own themes keep working;
 - The only install-time script is `prepare` (used locally to build `lib/`). The repository's
   `scripts/` (screenshots, E2E, changelog generation) are **not published** to npm
@@ -471,7 +458,8 @@ link debugging; state-contract migration rules are in
 
 - **Q: "Why don't I see the Catppuccin themes in the Appearance row?"**\
   A: The stock Appearance row only lists the built-in light / dark / follow-system
-  preferences. The four flavours live in the **Catppuccin** row right below it.
+  preferences. This plugin has its own settings section: open **Settings → Catppuccin**
+  to pick one of the four flavours.
 - **Q: "How is my theme choice remembered?"**
   A: The choice persists in DSH's official settings document (the `catppuccin` namespace,
   stored under the DSH home, shared across every DSH instance on the machine), with
@@ -482,15 +470,17 @@ link debugging; state-contract migration rules are in
   knob persist the same way. Since 0.5.0, a legacy `catppuccin-state.json` is migrated
   into the official settings once on first launch (the file is kept as a rollback copy).
 - **Q: "How do I know if this plugin has a new version?"**
-  A: Settings → Catppuccin → **Check for updates** compares against npm in one
-  click and gives a copyable upgrade command; or run
-  `dsh plugin --profile web update @nonamelego/dsh-catppuccin` manually (re-`add` the
-  latest version works too). **Desktop depends on which shell you use**: the community
-  [DSH Desktop](https://github.com/anywhere-labs/dsh-desktop) runs that same command in the app's own
-  DSH terminal (with `desktop` as the profile name), while the **official shell has no upgrade entry
-  point** — **remove the plugin in its plugin UI, then enter the package name
-  `@nonamelego/dsh-catppuccin` again to reinstall**, and restart the app. The two routes are not
-  interchangeable; see the table under Install → Desktop.
+  A: Open the plugin's card on the **Plugins** page — DSH (`0.2.2-alpha.2` and later) ships a
+  built-in **Versions** section that checks npm and offers an update entry (the desktop shells use the
+  same flow; restart the app when prompted). You can also run
+  `dsh plugin --profile web add @nonamelego/dsh-catppuccin@latest` manually (or re-`add` the
+  latest version). **Desktop depends on which shell you use**: the community
+  [DSH Desktop](https://github.com/anywhere-labs/dsh-desktop) runs
+  `dsh plugin --profile desktop add @nonamelego/dsh-catppuccin@latest` in the app's own DSH terminal,
+  while the **official shell has no CLI upgrade entry point** — older builds must **remove the plugin
+  in its plugin UI, then enter the package name `@nonamelego/dsh-catppuccin` again to reinstall** and
+  restart the app. Versions before `0.2.2-alpha.2` have no built-in check and need one of these manual
+  routes; see the note and table under Install → Desktop.
 - **Q: "I ran the upgrade but the version did not change (the desktop app still shows the old one)?"**
   A: Most likely pnpm 11's built-in **minimum release age** (`minimumReleaseAge`, default **24 hours**)
   silently filtered the fresh release out: `pnpm add` resolves to the **previous** version inside the

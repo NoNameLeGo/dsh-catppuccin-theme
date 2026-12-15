@@ -53,7 +53,7 @@ Web / 桌面端做全界面换色与玻璃质感，TUI 端自动同步四套官�
 
 它内置 Catppuccin 的四个主题——**Latte**、**Frappé**、**Macchiato**、**Mocha**——
 把整个界面的配色都换成对应的 Catppuccin 色板；并在设置里拥有**自己的独立分区**
-（**设置 → Catppuccin**：风味、代码高亮、自定义覆盖、玻璃质感、更新检查、反馈与支持都在这一页），
+（**设置 → Catppuccin**：风味、代码高亮、自定义覆盖、玻璃质感、反馈与支持都在这一页），
 选择会自动保存、重启自动恢复。
 
 同时内置一套可开关的**玻璃质感**（Glassmorphism）皮肤：顶栏、侧边栏、
@@ -78,7 +78,6 @@ Catppuccin 主题。
   随主题的氛围地面（同色系渐变；两枚柔光斑是**可选开关、默认关**）——内容滚入视口边缘时柔化穿过，
   玻璃透着地面的明暗，层次更立体
 - 🎨 玻璃配色自动跟随当前 Catppuccin 主题
-- 🔄 **检查 Catppuccin 插件更新**：设置页一键检测本插件（dsh-catppuccin）在 npm 上的最新版本，发现新版直接给出可复制的升级命令；**默认开启自动检查**（启动后一次 + 每 6 小时），更新渠道可选稳定版 / Beta
 - 💬 **反馈与支持**：设置区底部与插件详情页附 GitHub 链接——遇到问题可提 Issue，喜欢就点个 Star ⭐
 - 💻 **[dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI) 终端主题**：一条安装命令装进 dsh-TUI，四套主题自动同步到 `~/.dsh-tui/themes/`，见[安装 · dsh-TUI](#dsh-tui终端版主题)
 
@@ -130,26 +129,28 @@ dsh plugin --profile web add @nonamelego/dsh-catppuccin
 其他 profile 把命令里的 `web` 换成对应名字即可（如 `headless`）。
 
 **桌面版**：官方桌面壳与社区桌面壳都读**同一个 profile** `$DSH_HOME/profiles/desktop`，但
-**两者装/升插件的方式完全不同、也不通用**——按你用的壳选一列：
+**两者的安装方式不同、也不通用**；升级自 DSH `0.2.2-alpha.2` 起都可在插件详情页内置的「版本」区完成，
+更早的版本需要手动安装（见下方注释）——安装时按你用的壳选一列：
 
 | | 官方桌面壳（[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 客户端） | 社区桌面壳（[DSH Desktop](https://github.com/anywhere-labs/dsh-desktop)） |
 |---|---|---|
 | **安装** | 应用内的**插件界面** → 添加插件 → 填包名 `@nonamelego/dsh-catppuccin`（也接受 Git 地址 / 压缩包 / 本地路径） | 在打开的 **终端**里执行命令：<br>`dsh plugin --profile desktop add @nonamelego/dsh-catppuccin` |
-| **升级** | **先在插件界面里把插件删除，再重新填一遍同一个包名安装**（v0.2.0 没有升级入口，也没有版本选择器） | 与 web 类似的更新命令：<br>`dsh plugin --profile desktop update @nonamelego/dsh-catppuccin` |
+| **升级** | 在**插件**页进入本插件详情页，用内置的「版本」区检查并更新（DSH ≥ `0.2.2-alpha.2`）；按提示重启应用 | 同上：在**插件**页进入本插件详情页，用内置的「版本」区检查并更新；旧版本见下方注释手动更新 |
 | 谁执行 pnpm | 应用自带的 pnpm | 应用自带的 pnpm |
 
-两种方式改完都要**重启桌面应用**才会加载新版本。
+安装或更新改完，按提示**重启桌面应用**加载新版本。
 
-> ⚠️ **两列别混用**：官方壳的插件界面不执行命令；社区壳那条 `update` 命令对官方壳也不适用。
+> ⚠️ **手动安装/更新时两列别混用**：官方壳的插件界面不执行命令；社区壳的手动安装命令对官方壳也不适用。
 > 另外，**系统 PATH 上那个普通 `dsh` 两个壳都管不了 `desktop`**——上游把 `desktop` 当自己保留的
 > profile，会直接报 `error: profile "desktop" is managed exclusively by the Electron application`。
 > 想用 CLI 管就用别的 profile 名（`web`、`headless`、`dsh-tui`）。
 
+> 📌 **旧版桌面端需手动更新**：内置的插件更新检查是 DSH `0.2.2-alpha.2` 才加入的。**内置 DSH 低于 `0.2.2-alpha.2` 的版本**（没有官方内置插件更新检查的版本；最后一个无此检查的 DSH 版本是 `0.2.1-rc.5`）要手动安装新版本——官方壳在插件界面里先删除本插件、再按包名 `@nonamelego/dsh-catppuccin` 重新安装；社区壳在应用终端执行 `dsh plugin --profile desktop add @nonamelego/dsh-catppuccin@latest`；装完重启应用。
+
 > 本插件的桌面支持以
-> **官方 web + 官方 desktop** 为维护核心；社区壳的 `desktopProfiles` 服务探测也保留。
-> 但官方壳的 profile 进程**没有**专用的环境标记（它的 `DSH_DESKTOP_NODE_EXECUTABLE` 只注入给
-> 包安装子进程），所以本插件改为识别 **Electron-as-node 运行时**（`process.versions.electron`）
-> 来判定官方桌面版；设置的读写不受影响。
+> **官方 web + 官方 desktop** 为维护核心。
+> 插件自身不再探测当前桌面壳或 profile：原先用于更新检查文案的 `desktopProfiles` / Electron 运行时识别
+> 已随自带更新检查一起移除（DSH `0.2.2-alpha.2` 起由宿主插件详情页负责版本检查）；设置的读写不受影响。
 
 ### 方式二：从仓库安装
 
@@ -206,7 +207,7 @@ dsh plugin --profile dsh-tui add https://github.com/NoNameLeGo/dsh-catppuccin-th
 > 「跟随系统」一词以前指第 5 步的「关闭」，0.7.0 起两个功能分开命名，见上。
 
 > **另一处入口**：在 **插件页**（Plugins）点开本插件自己的卡片，中间会出现**同一组设置**
-> （Catppuccin 主题 / 玻璃质感 / 检查更新 / 反馈与支持）——两处读写的是同一份偏好，改哪边都一样。
+> （Catppuccin 主题 / 玻璃质感 / 反馈与支持）——两处读写的是同一份偏好，改哪边都一样。
 > 该区域由宿主（≥ `0.2.0-rc.2` 的插件详情页）提供，更旧的版本上没有。
 
 ### 代码高亮与自定义覆盖
@@ -263,24 +264,14 @@ dsh plugin --profile dsh-tui add https://github.com/NoNameLeGo/dsh-catppuccin-th
 玻璃配色自动跟随当前主题，切换 Latte / Frappé / Macchiato / Mocha 时即时
 变色；所有设置跨重启自动恢复。
 
-### 检查 Catppuccin 插件更新
+### 插件更新
 
-在 **设置 → Catppuccin** 页的 **玻璃质感** 下方找到 **检查更新** 区域：
+本插件**不再自带**「检查更新」设置行。DSH 自 `0.2.2-alpha.2` 起已在**插件详情页**提供内置的
+「版本」区域：在 **插件** 页打开本插件卡片，即可看到是否已是最新版本、点「重新检查」，并直接从
+宿主提供的入口更新。该区域只对从 npm registry 安装的第三方 bundle 出现；本地 `link:` 等安装没有。
 
-- 点击 **检查更新** 即对比 npm 上的最新版与当前版本：已是最新 → 显示当前
-  版本号；发现新版 → 显示新版本号并给出可复制的升级命令（命令中的 profile
-  名自动探测，无需手动替换；探测失败才回退为 `web`）。
-- **自动检查**：默认开启——启动后检查一次、之后每 6 小时一次（该行可关闭）；
-  **渠道**可选 **稳定版**（只跟 `latest`）或 **Beta 版**（连预发布一起跟）。
-- 本插件为本地链接 / 源码安装（`link:` / `file:` / git）时不显示 npm 升级
-  命令，会提示改用 `git pull` 或重新构建。
-- 通道策略：正式版只跟随 `latest` 标签；预发布版同时跟随 `beta`（升级命令
-  自动带 `@beta`）。离线或网络失败时显示原因并可重试。
-- 升级路径按**宿主**分流：**官方桌面版**（DeepSeek Harness 客户端）不给命令行——
-  它没有可达的终端入口，所以这一行改为给出 **`包名@渠道`** 并提示在
-  **插件界面**里先删除、再重新安装（与上面「桌面版」段的升级路径一致）；
-  **社区桌面壳**与 **web** 仍照常给出可复制的 `dsh plugin …` 命令。
-  判定由宿主完成（`web` / `community-desktop` / `official-desktop`），无需你选。
+更早的 DSH（`0.2.1-rc.x` 及以前）没有内置版本检查；需要升级时可手动执行
+`dsh plugin --profile web add @nonamelego/dsh-catppuccin@latest`（profile 换成你的实际名称）。
 
 ## 玻璃拟态（Glassmorphism）
 
@@ -332,7 +323,7 @@ dsh plugin --profile dsh-tui add https://github.com/NoNameLeGo/dsh-catppuccin-th
 | 宿主 | 表现 | 原因 |
 |---|---|---|
 | 官方 Web GUI / 官方桌面壳 | 正常 | 窗口与容器提供可透出的底 |
-| 第三方 DSH Desktop（`dsh-plugin-desktop` `2.0.17`） | 仅半透明叠色 | Windows 上静默把窗口材质强制为 `off`（设置里的 Mica/纯色选项选了不生效）；同时把侧栏表面与自绘容器刷成不透明面板色（`--dsh-desktop-frame-fill` / `.dshDesktopSidebarSurface` 取 `--dsw-alias-bg-layer-1`） |
+| 部分第三方 DSH Desktop 版本（截至 `dsh-plugin-desktop` `2.0.17` 的实测） | 仅半透明叠色 | 当时 Windows 上静默把窗口材质强制为 `off`（设置里的 Mica/纯色选项选了不生效）；同时把侧栏表面与自绘容器刷成不透明面板色（`--dsh-desktop-frame-fill` / `.dshDesktopSidebarSurface` 取 `--dsw-alias-bg-layer-1`）。壳更新后可能已变化 |
 
 **本插件不会为此加 `!important` 覆写**：那等于让插件去接宿主的容器结构，宿主一改就碎，
 也偏离「只改材质」的定位。宿主将来若能提供 Windows 原生窗口材质（`backgroundMaterial: mica/acrylic`），
@@ -358,17 +349,14 @@ console.table({ backdropFilter: cs.backdropFilter, background: cs.backgroundColo
 | DSH | `>=0.1.7-rc.1`（设置页消费官方 `dsh-client-ui-primitives` 的 `SegmentedControl`，该导出自 `0.1.7-alpha.1` 起才有；旧的 `settingsScope` 通道代码保留，但 0.1.5 / 0.1.6 宿主不再声明支持） |
 | Node.js | `>=20` |
 | Profile | `web`（Web GUI 与两个桌面壳都启动 web 界面，共用本插件）；桌面端默认 profile 名为 `desktop`（已声明） |
-| 已验证的具体版本 | `0.2.1-rc.5`：官方桌面壳真机验收——启动正常、token 逐项生效、玻璃配方完整（顶栏 / 输入卡 / dock / 菜单 / 设置壳逐面实测），`--dsw-*` 全表与前端构建产物**逐字节不变**（[审计](docs/issue-0.2.1-rc.5-adaptation-audit.md)）；`0.2.1-rc.3`：三个新 More 菜单自动继承玻璃、视图标签行与 `-95/107` 滚动补偿不冲突（[审计](docs/issue-0.2.1-rc.3-adaptation-audit.md)）；`0.2.1-rc.2`：官方桌面壳真机验收——插件正常启动、token 逐项生效、玻璃配方完整，**改设置真写回 `cordis.patch.yml`（修复前不写）**、重启后从文档采纳回来（[审计](docs/desktop-0.2.1-adaptation-audit.md)）；`0.2.0-rc.2`：官方桌面壳自带运行时的启动级 e2e（19/19）、真机桌面窗口像素与标题栏取色链路、`configForms` 落盘（[审计](docs/desktop-0.2.0-adaptation-audit.md)）；`0.1.7-rc.1`：真实 profile 上完成安装、启动、改设置落盘与重启恢复（[证据](docs/issue-15-settings-seam-0.1.7.md)）；`0.1.7-rc.2`：启动级 e2e 与玻璃层的真页采样（issue #16 / #17）；`0.1.5-rc.1`：按 CI 口径复跑的启动级 e2e（**历史记录**，已低于当前兼容下限） |
+| 已验证版本 | 逐版验证与遗留项见 CHANGELOG 与 `docs/` 下的审计文档 |
 
-`package.json` 的 `dsh.compatibility`（`dsh` / `dshReleases` / `dshOperations`）声明清单以文件为准，
-当前是 `0.1.7-rc.1` / `0.2.0-rc.2` / `0.2.1-rc.2` / `0.2.1-rc.3` / `0.2.1-rc.5`（兼容下限 `>=0.1.7-rc.1`）；
-更早的 `0.1.5-rc.*` 与 `0.1.7-alpha.*` 是**当时**的验证记录，不在声明内。
-⚠️ 商铺按「上游最新三版」窗口判定（`latest` / `next` / `alpha` 里版本号最高的那个往下数三版），
-**窗口内至少命中一条**才不会显示「兼容未声明」——所以上游每发一版都要跟，见
-`docs/issue-0.2.1-rc.5-adaptation-audit.md` §6.1。
+`package.json` 的 `dsh.compatibility`（`dsh` / `dshReleases` / `dshOperations`）是兼容声明的真源：
+当前声明 `0.1.7-rc.1` / `0.2.0-rc.2` / `0.2.1-rc.2` / `0.2.1-rc.3` / `0.2.1-rc.5`（兼容下限 `>=0.1.7-rc.1`）。
+最新适配与验证记录见 CHANGELOG 与 `docs/` 下的审计文档；商城兼容窗口不作为当前维护目标。
 
-色彩覆盖以 `dsh-v0.2.0-rc.2` 的 `design-platform.css` 为基线：每方案 190 个 `--dsw-*` token（static 77 /
-alias 101 / specific 11 / 非三族 1）全覆盖，含 0.2.0 新增的 17 个 alias。
+色彩覆盖以 `dsh-v0.3.0-rc.1`（`bb6cdc38…`）的 `design-platform.css` 为基线：每方案 231 个 `--dsw-*` token
+全覆盖；旧版 `0.2.x` 的覆盖记录保留在 CHANGELOG 中。
 
 ### 第三方插件的浮层约定（issue #41）
 
@@ -391,15 +379,15 @@ alias 101 / specific 11 / 非三族 1）全覆盖，含 0.2.0 新增的 17 个 a
 
 | 类别 | 用途 | 边界 |
 |---|---|---|
-| 文件读 | 识别当前 profile 与安装来源（`$DSH_HOME/profiles/` 下的目录名）；一次性读取旧状态文件 `~/.dsh/catppuccin-state.json` 做迁移 | 只读；`DSH_HOME` 取自 `process.env.DSH_HOME`，缺省 `~/.dsh` |
+| 文件读 | 一次性读取旧状态文件 `~/.dsh/catppuccin-state.json` 做迁移 | 只读；`DSH_HOME` 取自 `process.env.DSH_HOME`，缺省 `~/.dsh`；不再探测 profile 目录 |
 | 文件写 | 把四套 TUI 主题 JSON 同步到 `~/.dsh-tui/themes/`（dsh-TUI 只从该目录读主题，无注册 API） | 只写这一个目录；`~/.dsh-tui` 不存在时是严格 no-op。设置本身由 DSH 的 settings 服务写入，插件只经官方服务读写 |
-| 网络 | 「检查更新」读取 npm registry 上 `@nonamelego/dsh-catppuccin` 的元数据；页面侧再向本插件的宿主路由取一次结果 | 只访问 `registry.npmjs.org` 与同源插件路由；**无遥测、无上报**；离线时该行报错、不影响使用 |
+| 网络 | 无 | 插件自身不发网络请求、无遥测；DSH 内置的插件版本检查由宿主发起 |
 | 命令 | 无 | 不执行任何子进程 / shell |
-| 凭据 | 无 | 不读取任何 token、key、密码；仅读 `DSH_HOME` 与桌面壳标记类环境变量 |
+| 凭据 | 无 | 不读取任何 token、key、密码；仅读 `DSH_HOME` |
 
 ### 失败边界
 
-- 更新检查失败（离线、registry 异常、限流）只影响设置页那一行，**不阻塞启动**，也不影响主题与玻璃；
+- 插件自身无更新检查网络请求；DSH 内置的版本检查失败只影响宿主的插件页，不影响主题与玻璃；
 - 主题注册失败时 DSH 自身主题照常可用；
 - 安装期只执行 `prepare`（本地用它构建 `lib/`）。仓库里的 `scripts/`（截图、E2E、changelog 生成）**不随 npm 包发布**（`files` 不含 `scripts`），也不会在安装时执行。
 
@@ -421,8 +409,8 @@ CHANGELOG 草稿由 `pnpm changelog:gen` 从 conventional 提交里产出。
 ## 🙋 常见问题
 
 - Q: **_"为什么外观行里看不到 Catppuccin 主题？"_**\
-  A: 官方外观行只列出内置的浅色/深色/跟随系统偏好。四个主题在它正下方的
-  **Catppuccin** 行里。
+  A: 官方外观行只列出内置的浅色/深色/跟随系统偏好。本插件有自己的独立设置分区：
+  打开 **设置 → Catppuccin** 即可选择四个风味。
 - Q: **_"我的主题选择是怎么记住的？"_**
   A: 选择持久保存在 DSH 的官方设置里（同一台机器的 DSH 共享这份偏好），浏览器
   localStorage 作为即时缓存与多标签页同步。落点随 DSH 版本而异：**0.1.6 及更早**
@@ -441,14 +429,16 @@ CHANGELOG 草稿由 `pnpm changelog:gen` 从 conventional 提交里产出。
   就会出现。逐项实测读数与上游代码坐标见
   [docs/issue-18-narrow-sidebar.md](docs/issue-18-narrow-sidebar.md)。
 - Q: **_"怎么知道这个插件有没有新版本？"_**
-  A: 设置 → Catppuccin → **检查更新** 一键检测本插件在 npm 上的最新版本，
-  发现新版会给出可复制的升级命令；也可以随时手动执行
-  `dsh plugin --profile web update @nonamelego/dsh-catppuccin`
+  A: 打开 **插件** 页进入本插件详情页——DSH（`0.2.2-alpha.2` 起）自带「版本」区，
+  会检查 npm 上的新版本并直接提供更新入口（桌面壳同样适用，更新后按提示重启应用）；
+  旧版 DSH 或想手动安装时可以执行
+  `dsh plugin --profile web add @nonamelego/dsh-catppuccin@latest`
   （或重新 `add` 最新版）。
   **桌面版要分壳**：社区壳 [DSH Desktop](https://github.com/anywhere-labs/dsh-desktop) 在应用内的
-  DSH 终端里用同一条命令（把 `web` 换成 `desktop`）；**官方壳没有升级入口**——要在插件界面里
-  **先删掉本插件，再重新填一遍包名 `@nonamelego/dsh-catppuccin` 安装**，然后重启应用。
-  两种方式不通用，详见上面「安装 → 桌面版」的对照表。
+  DSH 终端里用 `dsh plugin --profile desktop add @nonamelego/dsh-catppuccin@latest`；
+  **官方壳没有命令行升级入口**，旧版要在插件界面里**先删掉本插件，再重新填一遍包名
+  `@nonamelego/dsh-catppuccin` 安装**。`0.2.2-alpha.2` 之前的版本没有内置检查，需按上述方式手动更新。
+  详见上面「安装 → 桌面版」的对照表与注释。
 - Q: **_"升级命令跑了，但版本没变（桌面版重启后也还是旧的）？"_**\
   A: 大概率是 pnpm 11 内置的**最小发布年龄**（`minimumReleaseAge`，默认 **24 小时**）把刚发布的版本
   静默过滤掉了：`pnpm add` 会解析到**上一个**符合窗口的版本（例如新 beta 发布当天去装 `@beta`，
