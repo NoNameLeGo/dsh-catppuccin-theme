@@ -228,6 +228,8 @@
 > `glass.headerWidth`（follow / custom）+ `glass.headerWidthPx`（480-2400，仅云母悬浮卡）。
 > **测试 516 全绿**（27 文件）。⚠️ 真机像素复验只覆盖了顶栏形态那一条，**宽度联动未做桌面壳像素验收**。
 >
+> **`beta` = `0.7.7-beta.0`**（2026-12-16；tag `v0.7.7-beta.0` → Publish run `49837089558` success、CI `49837074877` 双绿）= 移除自带检查更新，交还宿主内置版本区；侧栏四边恢复与悬浮顶栏同档的 `--dsh-glass-rim` 亮边（压过 Windows 的 `border-right:none`，控件仍 soft）；设置页补七语言 `glass.rimHint` 与 `docs/glass-material-hierarchy.md`。并入 rc.2 适配审计、活文档清理、worktree ignore；**23 文件 446 条全绿**，侧栏已在官方 Windows 壳 Mocha/mica 实测。⚠️ rc.3 仅静态核对，未做四风味像素验收。
+>
 > 更早的 **`latest` = `0.7.5`**（2026-11-17；tag `v0.7.5` → Publish run `44024618596` success、
 > CI `44024612555` 双绿）= **issue #41 的「材质那半」**：卡内借用菜单 token 的第三方面板把
 > `--dsw-menu-backdrop-filter` 在卡子树里塌成 `none`（浮动 + compat 都做），**不是调半径**——
@@ -235,7 +237,7 @@
 > 同批新增设置项 **卡内浮层实度** `glass.cardOverlay`（30–180%，100 = 宿主 alpha，因为模糊只有开/关两档，
 > 填充才是连续轴）。**测试 457 全绿**（24 文件）；真机已验（官方壳 `0.2.2-rc.3` / mica / DPR 1.5）。
 >
-> **`beta` = `0.7.6-beta.3`**（2026-12-12；tag `v0.7.6-beta.3` → Publish run `48985956359` success、
+> 更早的 **`beta` = `0.7.6-beta.3`**（2026-12-12；tag `v0.7.6-beta.3` → Publish run `48985956359` success、
 > CI `48985956269` 双绿）= **issue #46 的「子串族根守卫」**：compat 的 `[class*='popover']` /
 > `[class*='dropdown']` 是后代匹配，报告人插件（`dsh-rewind-plugin@0.26.0`，12 个类名 / 同屏 14 个元素）
 > 每一层都被套上填充 + blur + 1px 描边；改成每族 `:not([class*='X'] *)` 后 **14 → 1**（剩下那个正是插件
