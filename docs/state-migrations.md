@@ -10,11 +10,15 @@
 | version | 变更 | 迁移步骤 |
 |---|---|---|
 | 1 | 初版（0.5.0）：`flavor` + `glass` | — |
-| 1（增字段） | `autoCheck` / `updateChannel` / `overrides` / `shikiStyle`（2026-09 实施 C/X/H/I/K/M/CC/DD 等项时加入） | 无——`sanitizeState` 对缺字段取默认值，v1 文档自动前滚 |
+| 1（增字段） | 2026-09 加入 `autoCheck` / `updateChannel` / `overrides` / `shikiStyle`（C/X/H/I/K/M/CC/DD 等项）；其中 **`autoCheck` / `updateChannel` 已于 2026-12-15 随插件自带更新检查一起移除** | 无——`sanitizeState` 对缺字段取默认值，v1 文档自动前滚 |
 
 > 目前没有结构性的 v1 → v2 步骤：0.5.0 之后加入的每个字段都有
 > `sanitizeState` 默认值，v1 文档（以及任何缺这些字段的文档）无需迁移代码。
 > 未来的结构性变化（重命名、移动字段、拆分对象）才需要真正写迁移步骤。
+>
+> **已移除字段**：旧文档若仍带 `autoCheck` / `updateChannel`，`sanitizeState` 会直接忽略，
+> 不会写回，也不会再出现在 `CatppuccinState` 或设置文档里；不要为它们补迁移或新增默认值。
+> 升级检查现在由宿主 DSH 负责（≥ `0.2.2-alpha.2` 的插件详情页内置「版本」区）。
 
 ## 给未来迁移的步骤
 

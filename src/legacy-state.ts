@@ -14,9 +14,17 @@
  * process); the Client never sees it.
  */
 import { readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { defaultDshHome } from './profile-detect.ts'
 import { STATE_FILENAME, sanitizeState, type CatppuccinState } from './state.ts'
+
+/** The DSH home the running process owns — `$DSH_HOME` when set, else
+ *  `~/.dsh`. Port-independent and stable across restarts, so it is the right
+ *  root for the plugin's legacy state file. (Moved here from the removed
+ *  `profile-detect.ts`.) */
+function defaultDshHome(): string {
+  return process.env.DSH_HOME?.trim() || join(homedir(), '.dsh')
+}
 
 /** Absolute path of the legacy state file under a DSH home. */
 export function legacyStateFilePath(home = defaultDshHome()): string {

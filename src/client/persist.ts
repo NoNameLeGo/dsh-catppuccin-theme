@@ -5,8 +5,8 @@
  *
  * What lives here, one concern per group:
  *  - the `dsh.catppuccin.*` storage keys and their typed read/write pairs
- *    (flavour, built-in restore, auto-check, update channel, token overrides,
- *    shiki style, the follow-the-OS pair);
+ *    (flavour, built-in restore, token overrides, shiki style, the
+ *    follow-the-OS pair);
  *  - `overridesSnapshot`, the stable-reference view `useSyncExternalStore` needs
  *    (a fresh object per read loops React forever);
  *  - `writeLocalSection`, the ONLY path that turns an adopted durable section
@@ -20,16 +20,13 @@
  */
 import { CATPPUCCIN_FLAVORS, type CatppuccinFlavorInfo } from './palettes.ts'
 import {
-  DEFAULT_AUTO_CHECK,
   DEFAULT_FOLLOW_DARK,
   DEFAULT_SHIKI_STYLE,
-  DEFAULT_UPDATE_CHANNEL,
   FOLLOW_DARK_FLAVORS,
   sanitizeOverrides,
   type CatppuccinSettingsSection,
   type FollowDarkFlavor,
   type ShikiStyle,
-  type UpdateChannel,
 } from '../state.ts'
 
 /** localStorage key carrying the persisted flavour choice. */
@@ -37,12 +34,6 @@ export const FLAVOR_STORAGE_KEY = 'dsh.catppuccin.flavor'
 
 /** localStorage key recording the last built-in theme preference. */
 export const RESTORE_STORAGE_KEY = 'dsh.catppuccin.restore'
-
-/** localStorage key carrying the auto-check update preference (item H). */
-export const AUTO_CHECK_KEY = 'dsh.catppuccin.autoCheck'
-
-/** localStorage key carrying the update channel preference (item I). */
-export const UPDATE_CHANNEL_KEY = 'dsh.catppuccin.updateChannel'
 
 /** localStorage key carrying the user token overrides JSON (item K). */
 export const OVERRIDES_KEY = 'dsh.catppuccin.overrides'
@@ -137,43 +128,6 @@ export function readRestoredPreference(): 'system' | 'light' | 'dark' {
     return raw === 'light' || raw === 'dark' ? raw : 'system'
   } catch {
     return 'system'
-  }
-}
-
-/** Read the persisted auto-check flag (absent means the shipped default: on). */
-export function readAutoCheck(): boolean {
-  try {
-    const raw = localStorage.getItem(AUTO_CHECK_KEY)
-    return raw === null ? DEFAULT_AUTO_CHECK : raw === 'true'
-  } catch {
-    return DEFAULT_AUTO_CHECK
-  }
-}
-
-/** Persist the auto-check flag. */
-export function writeAutoCheck(value: boolean): void {
-  try {
-    localStorage.setItem(AUTO_CHECK_KEY, String(value))
-  } catch {
-    /* in-memory state still applies */
-  }
-}
-
-/** Read the persisted update channel (absent means `latest`). */
-export function readUpdateChannel(): UpdateChannel {
-  try {
-    return localStorage.getItem(UPDATE_CHANNEL_KEY) === 'beta' ? 'beta' : DEFAULT_UPDATE_CHANNEL
-  } catch {
-    return DEFAULT_UPDATE_CHANNEL
-  }
-}
-
-/** Persist the update channel. */
-export function writeUpdateChannel(value: UpdateChannel): void {
-  try {
-    localStorage.setItem(UPDATE_CHANNEL_KEY, value)
-  } catch {
-    /* in-memory state still applies */
   }
 }
 
@@ -316,8 +270,6 @@ export function writeLocalSection(
     flavor: writeFlavor,
     followSystem: writeFollowSystem,
     followDark: writeFollowDark,
-    autoCheck: writeAutoCheck,
-    updateChannel: writeUpdateChannel,
     overrides: writeOverrides,
     shikiStyle: writeShikiStyle,
     // Last: it republishes, and that publish re-reads the whole cache.

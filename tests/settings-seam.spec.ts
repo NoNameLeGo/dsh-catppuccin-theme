@@ -117,7 +117,7 @@ function leaves(json: SchemaJson): { volatile: string[]; plain: string[] } {
   return { volatile: volatilePaths, plain: plainPaths }
 }
 
-const CONFIG_FIELDS = ['flavor', 'followSystem', 'followDark', 'autoCheck', 'updateChannel', 'overrides', 'shikiStyle']
+const CONFIG_FIELDS = ['flavor', 'followSystem', 'followDark', 'overrides', 'shikiStyle']
 const GLASS_FIELDS = ['enabled', 'mode', 'headerShape', 'blur', 'frost', 'brightness', 'gap', 'glowStrength', 'glowSize', 'cardOverlay', 'headerWidth', 'headerWidthPx', 'glow']
 
 describe('maybeVolatile feature detection', () => {

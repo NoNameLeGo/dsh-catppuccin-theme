@@ -18,7 +18,7 @@ import { FLAVOR_STORAGE_KEY, apply } from '../src/client/index.ts'
 import { CatppuccinDetailCard } from '../src/client/detail-card.tsx'
 import { CatppuccinSettingsPage } from '../src/client/settings-section.tsx'
 import { CATPPUCCIN_ENTRY_ID, defaultSettingsSection } from '../src/state.ts'
-import { PACKAGE_NAME, UPDATE_CHECK_CLIENT_TIMEOUT_MS } from '../src/update-check.ts'
+import { PACKAGE_NAME } from '../src/plugin-identity.ts'
 import type { ThemeSnapshot } from '@deepseek-ai/dsh-client-ui-theme/client'
 
 interface Snapshot { preference: string; revision: number }
@@ -765,78 +765,5 @@ describe('setTheme wrapper ownership (R1)', () => {
     expect(theme.setTheme).toBe(foreign)
     expect(warn).toHaveBeenCalled()
     warn.mockRestore()
-  })
-})
-
-/**
- * R3 (2026-10-10 review): the client half of the update check must cap its
- * same-origin fetch — a wedged host otherwise leaves the settings row in its
- * `checking` phase, where the disabled check button makes a retry impossible.
- */
-describe('client update-check fetch discipline (R3)', () => {
-  beforeEach(() => localStorage.clear())
-  afterEach(() => {
-    localStorage.clear()
-    vi.unstubAllGlobals()
-    vi.restoreAllMocks()
-    vi.useRealTimers()
-  })
-
-  /** Mount apply() with a recording slots double and return the update face. */
-  const mountUpdateFace = () => {
-    const ctx = new Context()
-    const themeHost = makeThemeHost({ value: undefined })
-    const theme = makeThemeRuntime(ctx, themeHost)
-    ctx.provide('theme', theme)
-    const { slots, registered } = makeSlots()
-    ctx.provide('slots', slots as never)
-    ctx.provide('locale', { register: () => () => {}, addLanguage: () => () => {}, bind: () => (key: string) => key })
-    apply(ctx)
-    // Issue #27: the rows live on the plugin's own page, so their faces are
-    // reached through the page's injected composition rather than through a
-    // top-level General row registration.
-    const entry = registered.find((candidate) => candidate.name === 'settings.section')
-    if (entry === undefined) throw new Error('settings page was not registered')
-    const face = (entry.options.inject as () => {
-      update: { check: (channel: 'latest' | 'beta') => Promise<unknown> }
-    })().update
-    return { ctx, face }
-  }
-
-  it('caps the manual check and maps the abort to network.local', async () => {
-    const { ctx, face } = mountUpdateFace()
-    const controller = new AbortController()
-    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal)
-    let seenSignal: AbortSignal | undefined
-    vi.stubGlobal('fetch', vi.fn((_url: string, init?: { signal?: AbortSignal }) =>
-      new Promise((_resolve, reject) => {
-        seenSignal = init?.signal
-        init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
-      })))
-
-    const pending = face.check('beta')
-    await new Promise((resolve) => setTimeout(resolve, 0))
-
-    expect(timeout).toHaveBeenCalledWith(UPDATE_CHECK_CLIENT_TIMEOUT_MS)
-    expect(seenSignal).toBe(controller.signal)
-
-    controller.abort()
-    await expect(pending).resolves.toEqual({ ok: false, code: 'network.local', error: 'network.local' })
-    await ctx.fiber.dispose()
-  })
-
-  it('gives the periodic auto-check the same capped budget', async () => {
-    vi.useFakeTimers()
-    const { ctx } = mountUpdateFace()
-    let seenSignal: AbortSignal | undefined
-    vi.stubGlobal('fetch', vi.fn((_url: string, init?: { signal?: AbortSignal }) => {
-      seenSignal = init?.signal
-      return Promise.resolve({ ok: true, json: async () => ({ ok: true, code: 'ok' }) })
-    }))
-
-    await vi.advanceTimersByTimeAsync(3100) // the 3 s boot probe fires
-
-    expect(seenSignal).toBeInstanceOf(AbortSignal)
-    await ctx.fiber.dispose()
   })
 })

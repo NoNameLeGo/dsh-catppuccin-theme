@@ -30,8 +30,8 @@
  * survives the next Desktop restart. Without a usable scope (memory mode /
  * absent transport) everything degrades to localStorage alone. The debounced
  * write is read-side guarded (item C/X): a flush whose base revision the
- * document has moved past abandons the stale write, re-adopts the remote
- * state, and tells the update row "另一窗口已更新，本地改动未保存".
+ * document has moved past abandons the stale write and re-adopts the remote
+ * state.
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type { ThemeRuntime, ThemeTokenOverrides, ThemeTokens } from '@deepseek-ai/dsh-client-ui-theme/client'
@@ -54,9 +54,7 @@ import { SHIKI_TOKENS } from './shiki-tokens.ts'
 import { GlassLayer } from './glass/glass-layer.ts'
 import { guardedListener } from './listener-guard.ts'
 import type { GlassRowInjected } from './glass/glass-row.tsx'
-import type { UpdateRowInjected } from './UpdateRow.tsx'
-import type { UpdateCheckPayload } from '../update-check.ts'
-import { PACKAGE_NAME, UPDATE_CHECK_CLIENT_TIMEOUT_MS, UPDATE_ROUTE_PATH } from '../update-check.ts'
+import { PACKAGE_NAME } from '../plugin-identity.ts'
 import { tolerantRegistration } from '../registration-tolerance.ts'
 import {
   CATPPUCCIN_ENTRY_ID,
@@ -73,7 +71,6 @@ import {
   type FlavorValue,
   type FollowDarkFlavor,
   type ShikiStyle,
-  type UpdateChannel,
 } from '../state.ts'
 import {
   createDurableScope,
@@ -114,10 +111,6 @@ import {
   writeFlavor,
   rememberBuiltinPreference,
   readRestoredPreference,
-  readAutoCheck,
-  writeAutoCheck,
-  readUpdateChannel,
-  writeUpdateChannel,
   readOverrides,
   writeOverrides,
   overridesSnapshot,
@@ -262,25 +255,16 @@ export function apply(ctx: ClientContext): void {
     followSystem: readFollowSystem() && readFlavor() !== 'off',
     followDark: readFollowDark(),
     glass: glass.getRemoteState(),
-    autoCheck: readAutoCheck(),
-    updateChannel: readUpdateChannel(),
     overrides: readOverrides(),
     shikiStyle: readShikiStyle(),
   })
 
-  // Preference pub/sub: the settings rows read/write autoCheck, channel,
+  // Preference pub/sub: the settings rows read/write the follow pair,
   // overrides and shikiStyle through localStorage; any change re-renders the
-  // rows (emitPrefs) and the conflict counter feeds the update row's
-  // "另一窗口已更新" banner (item X).
+  // rows (emitPrefs).
   const prefsListeners = new Set<() => void>()
   const emitPrefs = (): void => {
     for (const listener of prefsListeners) listener()
-  }
-  let conflictCount = 0
-  const conflictListeners = new Set<() => void>()
-  const emitConflict = (): void => {
-    conflictCount += 1
-    for (const listener of conflictListeners) listener()
   }
 
   // ── Follow the OS scheme (issue #36) ──────────────────────────────────────
@@ -439,7 +423,7 @@ export function apply(ctx: ClientContext): void {
   // pre-0.5.0 route-missing fallback. The write is read-side guarded (item
   // C/X): a flush whose base revision the document moved past returns
   // `stale`, the local change is abandoned, and the remote state is
-  // re-adopted + surfaced in the update row.
+  // re-adopted.
   let lastWrittenSection: CatppuccinSettingsSection | undefined
   let handleStaleConflict: (() => void) | undefined
   // Issue #31: the un-recording setTheme entry point (see `commitTheme`),
@@ -559,7 +543,6 @@ export function apply(ctx: ClientContext): void {
         // the local change is abandoned: the intent must stop guarding the
         // adoption below, or the conflict path could never adopt.
         if (settled) pendingLocalSection = null
-        emitConflict()
         handleStaleConflict?.()
       }
       // 'error' (transport failure / refused mutation) keeps the intent armed on
@@ -569,18 +552,10 @@ export function apply(ctx: ClientContext): void {
     })
   }
 
-  // Auto-check (item H): the last verdict the periodic checker stored (the
-  // update row surfaces it on mount) plus the arm hook the preference
-  // setter re-invokes on toggle (the timers themselves live in the restore
-  // effect below, so they die with the fiber).
-  const AUTO_CHECK_BOOT_DELAY_MS = 3000
-  const AUTO_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000
   /** How long the Host's pre-paint palette may survive before it is removed
    *  unconditionally (issue #30 补充). Generous on purpose: removing it EARLY
    *  re-exposes the official palette for one frame, which is the bug. */
   const BOOT_PALETTE_FALLBACK_MS = 10_000
-  let lastAutoResult: UpdateCheckPayload | null = null
-  let armAutoCheck: (() => void) | undefined
 
   // Restore the persisted choice and defend it against the built-in
   // Appearance scope's `adopt()`. Two stores feed the desired flavour:
@@ -965,35 +940,6 @@ export function apply(ctx: ClientContext): void {
     applyScopeSnapshot()
     const offScope = scope.subscribe(applyScopeSnapshot)
 
-    // Auto-check (item H): warm the Host's verdict cache at boot and every
-    // 6 hours while the preference is on. The row surfaces the last result
-    // and the Host cache keeps re-opens instant; failures stay uncached so
-    // the next cycle retries for real.
-    const runAutoCheck = async (): Promise<void> => {
-      try {
-        const response = await fetch(`${UPDATE_ROUTE_PATH}?channel=${readUpdateChannel()}`, {
-          headers: { accept: 'application/json' },
-          // R3: same client-side cap as the manual check — a periodic probe
-          // must never pile up behind a wedged host.
-          signal: AbortSignal.timeout(UPDATE_CHECK_CLIENT_TIMEOUT_MS),
-        })
-        if (response.ok) lastAutoResult = await response.json() as UpdateCheckPayload
-      } catch {
-        /* best-effort; the row's retry discipline covers the user-visible UX */
-      }
-    }
-    let bootTimer: number | undefined
-    let intervalTimer: number | undefined
-    const armAutoCheckImpl = (): void => {
-      window.clearTimeout(bootTimer)
-      window.clearInterval(intervalTimer)
-      if (!readAutoCheck()) return
-      bootTimer = window.setTimeout(() => { void runAutoCheck() }, AUTO_CHECK_BOOT_DELAY_MS)
-      intervalTimer = window.setInterval(() => { void runAutoCheck() }, AUTO_CHECK_INTERVAL_MS)
-    }
-    armAutoCheck = armAutoCheckImpl
-    armAutoCheckImpl()
-
     handleStaleConflict = () => applyScopeSnapshot()
 
     return () => {
@@ -1005,12 +951,9 @@ export function apply(ctx: ClientContext): void {
       // A stopped plugin must not leave the sheet pinned over the official
       // theme (issue #30 补充).
       clearBootPalette()
-      window.clearTimeout(bootTimer)
-      window.clearInterval(intervalTimer)
       cancelDurablePersist()
       handleStaleConflict = undefined
       applyRestoredPreference = undefined
-      armAutoCheck = undefined
       // Undo the setTheme wrapper so a stopped plugin leaves the runtime as
       // it found it — but only while the wrapper is still ours (R1): if
       // another extension replaced it after us, that replacement is the
@@ -1141,7 +1084,6 @@ export function apply(ctx: ClientContext): void {
         } catch {
           writeFlavor(previous)
           emitPrefs()
-          emitConflict()
           return
         }
       }
@@ -1192,56 +1134,6 @@ export function apply(ctx: ClientContext): void {
     resetDefaults: () => { glass.resetDefaults() },
   })
 
-  // Update check: the Host owns the npm lookup (Node fetch, no CORS); the row
-  // only fetches the same-origin route and renders the verdict. Upgrade stays
-  // a terminal action — the row just surfaces the CLI command.
-  const updateInjected = (): UpdateRowInjected => ({
-    check: async (channel: UpdateChannel) => {
-      try {
-        const response = await fetch(`${UPDATE_ROUTE_PATH}?channel=${channel}`, {
-          headers: { accept: 'application/json' },
-          // R3 (2026-10-10 review): cap the host hop. The route's own registry
-          // lookup is capped at 8s (UPDATE_FETCH_TIMEOUT_MS), so this budget
-          // only bites when the host process itself stopped answering —
-          // without it the row's `checking` phase (and its disabled button)
-          // could stay pinned forever. The abort lands in the catch below as
-          // the same `network.local` as any other failed hop.
-          signal: AbortSignal.timeout(UPDATE_CHECK_CLIENT_TIMEOUT_MS),
-        })
-        return await response.json() as UpdateCheckPayload
-      } catch {
-        return { ok: false, code: 'network.local', error: 'network.local' }
-      }
-    },
-    autoCheck: () => readAutoCheck(),
-    setAutoCheck: (value: boolean) => {
-      writeAutoCheck(value)
-      emitPrefs()
-      queuePersist()
-      armAutoCheck?.() // re-arm the boot/periodic timers on toggle
-    },
-    channel: () => readUpdateChannel(),
-    setChannel: (channel: UpdateChannel) => {
-      writeUpdateChannel(channel)
-      emitPrefs()
-      queuePersist()
-    },
-    subscribePrefs: (listener: () => void) => {
-      prefsListeners.add(listener)
-      return () => { prefsListeners.delete(listener) }
-    },
-    lastAutoResult: () => lastAutoResult,
-    subscribeConflict: (listener: () => void) => {
-      conflictListeners.add(listener)
-      return () => { conflictListeners.delete(listener) }
-    },
-    conflictCount: () => conflictCount,
-    // Timestamps must follow the interface language, not the browser locale
-    // (`toLocaleString()` with no argument silently uses the latter).
-    activeLocale: () => ctx.locale.getLocale().active,
-    subscribeLocale: (listener: () => void) => ctx.locale.subscribe(listener),
-  })
-
   // The plugin's OWN settings page (issue #27). One nav entry, and every
   // preference row lives on it instead of being spliced into General. Two
   // contracts, both load-bearing:
@@ -1258,7 +1150,6 @@ export function apply(ctx: ClientContext): void {
   const sectionInjected = (): CatppuccinSettingsPageInjected => ({
     flavor: injected(),
     glass: glassInjected(),
-    update: updateInjected(),
   })
 
   ctx.slots.inject('settings.section', () => tolerantRegistration(() => ctx.slots.register({
@@ -1285,7 +1176,6 @@ export function apply(ctx: ClientContext): void {
   const detailInjected = (): CatppuccinDetailCardInjected => ({
     flavor: injected(),
     glass: glassInjected(),
-    update: updateInjected(),
   })
 
   ctx.inject(['configForms'], (formsCtx) => {

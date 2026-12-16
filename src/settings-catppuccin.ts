@@ -40,12 +40,10 @@ import {
   CARD_OVERLAY_MAX,
   CARD_OVERLAY_MIN,
   CATPPUCCIN_THEME_IDS,
-  DEFAULT_AUTO_CHECK,
   DEFAULT_FOLLOW_DARK,
   DEFAULT_FOLLOW_SYSTEM,
   DEFAULT_GLASS,
   DEFAULT_SHIKI_STYLE,
-  DEFAULT_UPDATE_CHANNEL,
   FOLLOW_DARK_FLAVORS,
   GLASS_GAP_MAX,
   GLASS_GAP_MIN,
@@ -141,8 +139,6 @@ export function catppuccinSchemaFields(): Record<string, Schema> {
       // every visit look like an explicit choice).
       glow: Schema.boolean().default(DEFAULT_GLASS.glow),
     }),
-    autoCheck: Schema.boolean().default(DEFAULT_AUTO_CHECK),
-    updateChannel: Schema.union(['latest', 'beta']).default(DEFAULT_UPDATE_CHANNEL),
     overrides: Schema.dict(Schema.string()).default({}),
     shikiStyle: Schema.union(['default', 'italic-comments']).default(DEFAULT_SHIKI_STYLE),
   }
@@ -165,8 +161,6 @@ function volatileFields(): Record<string, Schema> {
     glass: Schema.object(Object.fromEntries(
       Object.entries(glassFields).map(([key, node]) => [key, maybeVolatile(node)]),
     )),
-    autoCheck: maybeVolatile(fields.autoCheck),
-    updateChannel: maybeVolatile(fields.updateChannel),
     overrides: maybeVolatile(fields.overrides),
     shikiStyle: maybeVolatile(fields.shikiStyle),
   }
@@ -225,8 +219,6 @@ export interface CatppuccinConfig {
     /** Issue #26: the optional ground glows (the wash-only ground is the default). */
     glow: { get(): boolean }
   }
-  autoCheck: { get(): boolean }
-  updateChannel: { get(): CatppuccinSettingsSection['updateChannel'] }
   overrides: { get(): Record<string, string> }
   shikiStyle: { get(): CatppuccinSettingsSection['shikiStyle'] }
 }

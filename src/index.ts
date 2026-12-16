@@ -31,25 +31,16 @@
  * file is now only a one-shot migration source (`src/legacy-state.ts`,
  * consumed by `src/migrate-legacy.ts`; the file stays as rollback).
  *
- * The one host-side behavior besides settings is the
- * `/catppuccin/check-update` exact webServer route, owned by
- * `src/update-check/host.ts` (item A: the update-check logic used to live
- * inline here; it moved so `index.ts` stays a thin composition of the host
- * responsibilities and the route module can be tested on its own).
- * `webServer` is a hard inject dependency, so Cordis starts this plugin only
- * after the service is live — mounting can never race ahead of it and
- * silently skip the routes. (An earlier version read `ctx.get('webServer')`
- * once and bailed silently when it was not yet visible, which left a
- * mounted-but-routeless plugin and made "check for updates" fail forever.)
- * A headless profile has no webServer and no settings UI, so the plugin
- * simply stays waiting there. The responses carry only the plugin's own
- * settings and public package metadata, so no workspace gate is needed.
+ * The plugin's own update-check route and npm lookup were removed: DSH has
+ * shipped built-in plugin version checks since 0.2.2-alpha.2. This Host half
+ * now only participates in settings persistence and the pre-paint palette
+ * hook; it declares no hard service dependency, so a headless profile simply
+ * never fires the webserver hook and skips the optional settings wiring.
  */
 import type { Context } from '@deepseek-ai/cordis'
 // Type-only: pulls the settings service's Context merge (ctx.settings).
 import type {} from '@deepseek-ai/dsh-settings'
 import { bootPaletteRows, type BootPaletteConfig, type BootPaletteRow } from './boot-palette.ts'
-import { registerUpdateCheckRoute } from './update-check/host.ts'
 import { migrateLegacyStateOnce, scheduleLegacyMigration, type SettingsLike } from './migrate-legacy.ts'
 import { CATPPUCCIN_SETTINGS_BASE, CatppuccinSettingsSchema } from './settings-catppuccin.ts'
 import { CATPPUCCIN_ENTRY_ID, CATPPUCCIN_SETTINGS_NS, hasUserLayerSection } from './state.ts'
@@ -60,26 +51,17 @@ export const name = 'dsh-catppuccin'
 /**
  * The host webserver's index-injection table (issue #30 补充).
  *
- * Declared structurally, like `WebServerLike`: `@deepseek-ai/dsh-host-webserver`
- * is NOT a dependency of this plugin (the event is emitted by the host), and
- * this is the only event consumed here. The shape matches the installed host
- * package's `IndexInjection`; a host that does not emit the event simply never
- * calls the listener (boot rows absent, i.e. the pre-0.6.6 behaviour).
+ * Declared structurally: `@deepseek-ai/dsh-host-webserver` is NOT a dependency
+ * of this plugin (the event is emitted by the host), and this is the only event
+ * consumed here. The shape matches the installed host package's
+ * `IndexInjection`; a host that does not emit the event simply never calls the
+ * listener (boot rows absent, i.e. the pre-0.6.6 behaviour).
  */
 declare module '@deepseek-ai/cordis' {
   interface Events {
     'webserver/index-inject'(table: BootPaletteRow[]): void
   }
 }
-
-/**
- * Hard dependencies: the update check is a webServer route, so this Host
- * half is not activated until the webServer service is live. Declaring
- * inject (not a one-shot `ctx.get` probe) makes route registration
- * deterministic: Cordis reactivates the plugin once the service appears, no
- * matter the mount order.
- */
-export const inject = ['webServer']
 
 /**
  * The plugin's volatile configuration form (DSH >= 0.1.7-alpha.1) — the
@@ -123,12 +105,9 @@ function legacyUserLayer(user: unknown): boolean {
   return user !== undefined
 }
 
-/** Host plugin body: register the update-check route and wire whichever
- *  settings seam the running host offers (webServer is inject; settings is
- *  optional wiring). */
+/** Host plugin body: wire whichever settings seam the running host offers
+ *  (settings is optional wiring; there is no hard service dependency). */
 export function apply(ctx: Context, config?: BootPaletteConfig): void {
-  registerUpdateCheckRoute(ctx)
-
   // Pre-paint palette (issue #30 补充, 2026-10-27): the index HTML ships the
   // persisted flavour's own token table, so the first frame is Catppuccin
   // instead of the official dark the theme bootstrap paints. The listener reads

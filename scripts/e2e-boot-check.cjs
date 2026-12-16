@@ -223,11 +223,12 @@ async function passOnboarding(page) {
     const row = pageRoot.locator('[data-catppuccin-row="flavor"]')
     await row.waitFor({ timeout: 15000 })
 
-    // ---- 行为断言：三块（风味 / 玻璃 / 更新）真的注册上了 ------------------
+    // ---- 行为断言：三块（风味 / 玻璃 / 反馈）真的注册上了 ------------------
     const rowsText = await pageRoot.innerText()
     check('「Catppuccin 主题」行已注册', rowsText.includes('Catppuccin 主题'))
     check('「玻璃质感」行已注册', rowsText.includes('玻璃质感'))
-    check('「检查 Catppuccin 插件更新」行已注册', rowsText.includes('检查 Catppuccin 插件更新'))
+    check('「反馈与支持」行已注册', rowsText.includes('反馈与支持'))
+    check('自带「检查更新」行已移除（交给 DSH 插件详情页）', !rowsText.includes('检查 Catppuccin 插件更新'))
 
     // ---- 关键区域采样 1：风味真的落到 token 上 ---------------------------
     const baseOf = () =>

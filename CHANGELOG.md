@@ -6,6 +6,27 @@
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)（`0.x.y` 正式版，
 `0.x.y-beta.n` 预发布 → `beta` npm 标签）。
 
+## [Unreleased]
+
+### 移除
+
+- **移除本插件自带的「检查更新」功能（2026-12-15）**。DSH 自 **`0.2.2-alpha.2`** 起已在插件详情页内置「版本」区（上游提交 `b10bd84dfe37b3cce5c8c6dfa638b1534c9c96f5`，2026-10-19，`feat(plugins): check and install newer registry versions of third-party bundles`；首个包含它的 tag 是 `dsh-v0.2.2-alpha.2`，2026-10-27；`0.2.1-rc.1`~`rc.5` 均不含 `versions.tsx` / `versions.ts`）。当前 `0.3.0-rc.2` 实机截图中的「版本 / 重新检查 / 已是最新版本 / 上次检查于」即该原生区域。
+  因此删除 Host 的 `/catppuccin/check-update` 路由、npm registry 查询与缓存、profile / shell / 安装来源探测、semver 比较（`src/update-check/host.ts`、`src/update-check.ts`、`src/profile-detect.ts`、`src/versions.ts`），删除 Client 的 `UpdateRow`、启动与每 6 小时的自动检查、latest/beta 渠道与设置页冲突提示条。`autoCheck` / `updateChannel` 从 settings schema、`CatppuccinState`、localStorage 与 `stateToMutateOps` 一并删除；旧文档里残留的两个键会被 `sanitizeState` 忽略且不再写回（无需迁移）。`PACKAGE_NAME` 移到 `src/plugin-identity.ts`，`defaultDshHome` 移入 `src/legacy-state.ts`。Host 入口因此不再硬依赖 `webServer`，`webserver/index-inject` 监听保持可选。7 语言字典共删除 252 条 `update.*` 文案。
+  测试由 27 文件 516 条变为 **23 文件 445 条全绿**（删除 `update-check` / `versions` / `profile-detect` / `e2e/update-check` 四组专属用例，并更新行、状态、settings-seam、follow-adopt、reentrancy 等断言）；`pnpm typecheck`、`pnpm typecheck:tests`、`pnpm build` 均通过。（EN: remove the plugin's own update-check feature — its settings row, auto-check timers, latest/beta channel, conflict banner, host route, npm lookup, profile probe and semver helper — because DSH ships built-in plugin version checks since 0.2.2-alpha.2; legacy autoCheck/updateChannel keys are ignored and no longer written back）
+
+### 修复
+
+- **侧栏外框恢复亮边，右边不再被上游 Windows 标题栏规则吃掉（2026-12-16）**。维护者截图指出侧栏右框没有顶栏那样的亮边；实机 Mocha/mica 整窗取样：左缘 `rgb(51,52,68)`，右缘却是 `rgb(17,18,29)` 直接落进 drop 阴影。根因有两层：一是侧栏自 issue #26 追办 ② 起用 `--dsh-glass-rim-soft`（暗 16%），顶栏用 `--dsh-glass-rim`（暗 24%）；二是上游 `AppFrame.module.css` 的 `[data-windows-titlebar] .sidebarCol { border-right: none }` 特异性更高，只消掉右侧那 1px。现把侧栏外框单独移到 `[data-dsh-glass-float] [class*='sidebarCol'][class*='sidebarCol']`（(0,3,0)，重复类属性是承重的 specificity guard），`border: 1px solid var(--dsh-glass-rim)` 四边与顶栏同档；内部控件仍走 soft，不会反压容器。未动全局 `rim-soft` 值（气泡/控件/菜单还要用），也未改宿主规则。更新 `tests/glass-css.spec.ts` 的 rim 层级断言锁住「唯一一条侧栏边框规则 + 重复属性 + 基档色」；该修复针对本机官方 Windows 桌面壳已实测到的右边缺失；其它壳与风味仍属静态推导。同时按维护者意见**只补解释、不开放逐面自定义**：设置页在「云母悬浮顶栏」模式显示 `glass.rimHint`（7 语言），说明「顶栏/侧栏外框同为亮边，输入框刻意更强、弹窗内部更实、控件更淡」，并新增 [`docs/glass-material-hierarchy.md`](docs/glass-material-hierarchy.md) 记录数值、理由与右边框特异的 specificity 坑；`tests/rows.spec.tsx` 新断言只在 float 顶栏可见此提示（flush/compat 不显示）。`pnpm test` **23 文件 446 条全绿**。
+
+### 工程（开发者侧）
+
+- **忽略 DSH Agent 的 worktree 缓存，恢复本地 `pnpm lint`（2026-12-16）**：`.agents/worktrees/<id>` 是 DSH 注册的完整 checkout（本机一份约 249 MB），不是项目文件，却会出现在 `git status`，并让 Biome 报 `Found a nested root configuration`。`.gitignore` 新增 `.agents/`；`biome.json` 的 `files.includes` 新增 `!!.agents/**`（Biome 的「不索引扫描」前缀，不是排除应用代码）。`pnpm lint` 恢复通过（仅既有 8 条 warning），未删除或改动任何 worktree，也未改插件运行代码。
+
+### 文档
+
+- **记录 DSH `0.3.0-rc.2` 适配审计（2026-12-16）**：对照 `rc.1 → rc.2` 源码与官方升级指南，结论是**没有需要强制适配的插件项**。rc.2 主要把 CUA 从实验 bundle 改为内置插件配置，插件页新增内置条目图标、`plugins.item.control` 与恒定存在的 `.cardEnd`，SessionPanel 只修折叠预算；`design-platform.css` 与 rc.1 是同一个 blob，231 条 token 无需重生。本插件唯一可见的新命中是 mica 下 CUA 新卡片沿用 14px 圆角，无布局或交互影响。本轮只留记录，不改源码、生成物、测试或 profile；证据、边界与后续可选护栏见 [`docs/issue-0.3.0-rc.2-adaptation-audit.md`](docs/issue-0.3.0-rc.2-adaptation-audit.md)。
+- **清理移除更新检查后的活文档残留（2026-12-16）**：`docs/upstream-contracts.md` 不再把已删除的 `profile-detect.ts` / `update-check` / `UpdateRow` 写成现状，桌面版升级说明改为指向宿主内置「版本」区，插件页设置行改为三条；`docs/state-migrations.md` 标明 `autoCheck` / `updateChannel` 已移除且会被 `sanitizeState` 忽略。历史审计档与发行记录保留原样。
+
 ## [0.7.6] - 2026-12-14
 
 ### 新增

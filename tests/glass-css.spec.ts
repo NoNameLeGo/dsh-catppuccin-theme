@@ -777,12 +777,12 @@ describe('menu seat + un-stroked highlights (issue #22)', () => {
       sidebar.filter((rule) => /border-right-color/.test(rule.decls)).map((rule) => rule.selector),
       'issue #22 c1: the accent right edge read as a half-drawn frame in Latte',
     ).toEqual([])
-    // 2026-10-16 (issue #26 follow-up ②): the sidebar rides the SOFT step now
-    // (see the rim block above); it is still one uniform rim on all four sides —
-    // only the alpha moved, and it moved for the whole card at once.
+    // 2026-12-16: sidebar returned to the base rim, matching the top bar. The
+    // dedicated border rule must stay uniform on all four sides (no accent
+    // right edge) and outrank upstream's Windows-titlebar border-right: none.
     expect(
-      sidebar.some((rule) => /border\s*:\s*1px solid var\(--dsh-glass-rim-soft\)/.test(rule.decls)),
-      'the sidebar lost its uniform rim',
+      sidebar.some((rule) => /border\s*:\s*1px solid var\(--dsh-glass-rim\)/.test(rule.decls)),
+      'the sidebar lost its uniform base rim',
     ).toBe(true)
   })
 
@@ -853,9 +853,11 @@ describe('frame language: one rim ladder, one shadow language (2026-10-19 audit)
   })
 
   it('② never lets a control out-stroke the card it sits in', () => {
-    // The seam is stamped on the new-session BUTTON, which lives inside the
-    // sidebar card (issue #26 softened that card to the soft step). A base rim
-    // here measured brighter than its own container.
+    // The seam is stamped on the new-session BUTTON inside the sidebar card.
+    // Since 2026-12-16 the card carries the base rim (matching the top bar), so
+    // the button staying on the soft step is strictly weaker than its container.
+    // Raising the control back to base would recreate the inverted hierarchy
+    // #26 measured (a bright button inside a softer card).
     const surface = rules.filter((rule) => rule.selector.includes('[data-dsh-glass-surface]'))
     expect(surface.length).toBeGreaterThan(0)
     const stroked = surface.filter((rule) => /border\s*:/.test(rule.decls))
@@ -1026,26 +1028,29 @@ describe('main input surface rim (issue #22 follow-up)', () => {
     ).toEqual(['[data-dsh-glass-float] [data-composer-card]'])
   })
 
-  it('keeps every OTHER rim consumer on the base token (sidebar soft, top bar base)', () => {
-    // Spot checks the two surfaces the reporter's screenshots key on: the
-    // top-bar card and the sidebar column stay at the 18% ink rim.
+  it('keeps every OTHER rim consumer on the base token (sidebar base, top bar base)', () => {
+    // Spot checks the two surfaces the reporter's screenshot keys on: the
+    // top-bar card and the sidebar column both carry the same bright rim.
     const topBar = rules.find(
       (rule) => rule.selector.includes('[data-phase] header') && /border\s*:\s*1px solid/.test(rule.decls),
     )
     expect(topBar?.decls, 'the top-bar card rim moved off the base token')
       .toContain('border: 1px solid var(--dsh-glass-rim)')
-    // 2026-10-16 (issue #26 follow-up ②): the sidebar card deliberately rides
-    // the SOFT step now — the reporter read the base 18% arc at the window's
-    // top-left as a pasted frame, and the chosen fix was to soften the outline
-    // (not to un-float the card). The top bar above keeps the base rim, so this
-    // stays a local decision, not a global swap.
+    // 2026-12-16（维护者反馈）: the sidebar returned from issue #26's soft step
+    // to the top bar's base rim. The right edge had vanished on Windows because
+    // upstream's [data-windows-titlebar] .sidebarCol { border-right: none }
+    // outranks the ordinary two-attribute selector. The doubled class attribute
+    // is load-bearing: dropping it lets that upstream rule erase only the right
+    // edge again. (Changing rim-soft's value instead would also lift unrelated
+    // controls and bubbles that deliberately stay softer.)
     const sidebar = rules.filter(
       (rule) => rule.selector.includes('sidebarCol') && /border\s*:\s*1px solid/.test(rule.decls),
     )
-    expect(sidebar.length, 'the sidebar lost its rim').toBeGreaterThan(0)
-    for (const rule of sidebar) {
-      expect(rule.decls, `${rule.selector} must ride the soft rim (② B)`).toContain('border: 1px solid var(--dsh-glass-rim-soft)')
-    }
+    expect(sidebar.length, 'the sidebar lost its rim').toBe(1)
+    expect(sidebar[0]!.selector, 'the sidebar rim lost its specificity guard')
+      .toContain("[data-dsh-glass-float] [class*='sidebarCol'][class*='sidebarCol']")
+    expect(sidebar[0]!.decls, 'the sidebar rim is not the top bar base rim')
+      .toContain('border: 1px solid var(--dsh-glass-rim)')
   })
 })
 

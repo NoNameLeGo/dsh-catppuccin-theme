@@ -11,12 +11,12 @@ Catppuccin 配色适配到 DSH；官方色板是默认取色来源，官方取�
 
 | 面 | 位置 | 说明 |
 |---|---|---|
-| Host half | `src/index.ts`、`src/update-check/host.ts` | cordis 插件入口：settings namespace 注册 + `/catppuccin/check-update` 路由 |
-| Client half | `src/client/` | 浏览器 bundle（`exports["./client"]`）：主题注册、**一个 `settings.section` 独立设置页**（issue #27 起，不再是 General 里的多行；页内是四条行组件——`CatppuccinRow` 主题 + 代码高亮 / `GlassRow` 玻璃质感 / `UpdateRow` 检查更新 / `LinksRow` 反馈与支持（纯静态、无 inject），组装见 `settings-section.tsx`，注册见 `src/client/index.ts` 的 `slots.inject('settings.section')`）、插件详情页的 `plugins.bundle.config` 卡片、玻璃皮肤 |
+| Host half | `src/index.ts` | cordis 插件入口：settings namespace 注册、旧状态迁移、首帧调色板注入 |
+| Client half | `src/client/` | 浏览器 bundle（`exports["./client"]`）：主题注册、**一个 `settings.section` 独立设置页**（issue #27 起，不再是 General 里的多行；页内是三条组件——`CatppuccinRow` 主题 + 代码高亮 / `GlassRow` 玻璃质感 / `LinksRow` 反馈与支持（纯静态、无 inject），组装见 `settings-section.tsx`，注册见 `src/client/index.ts` 的 `slots.inject('settings.section')`）、插件详情页的 `plugins.bundle.config` 卡片、玻璃皮肤 |
 | TUI half | `src/tui-themes.ts` | 子路径 `./tui-themes`：把四套主题 JSON 同步进 `~/.dsh-tui/themes/` |
 | 调色板 | `scripts/generate-palettes.mjs` → `src/client/palettes.ts` | **AUTO-GENERATED，不要手改** |
 | 玻璃 CSS | `src/client/glass/glass.module.css` → 构建时生成 `glass-css.gen.ts` | 样式源文件；改完跑 `pnpm build` |
-| 契约 | `src/state.ts`、`src/update-check.ts` | 两个 half 共享、无运行时依赖 |
+| 契约 | `src/state.ts`、`src/plugin-identity.ts` | 两个 half 共享、无运行时依赖 |
 | 持久化写侧 | `src/client/state-sync.ts` | settings 文档的 revision-fenced 原子写 + 多标签页读侧一致性 |
 
 ## 常用命令

@@ -35,7 +35,6 @@ import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots
 import { CatppuccinRow, type CatppuccinRowInjected } from './CatppuccinRow.tsx'
 import { GlassRow, type GlassRowInjected } from './glass/glass-row.tsx'
 import { LinksRow } from './LinksRow.tsx'
-import { UpdateRow, type UpdateRowInjected } from './UpdateRow.tsx'
 import rowCss from './settings-row.module.css'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
@@ -62,14 +61,12 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
   }
 }
 
-/** Injected business face of the card: the three rows' own faces, unchanged. */
+/** Injected business face of the card: the two preference rows' own faces. */
 export interface CatppuccinDetailCardInjected {
   /** Catppuccin flavour row (registered themes + pick). */
   flavor: CatppuccinRowInjected
   /** Glass-layer row (enable flag + knobs). */
   glass: GlassRowInjected
-  /** Update-check row (version, channel, check button). */
-  update: UpdateRowInjected
 }
 
 /** Full component props: runtime share + locale seat + injected face. */
@@ -77,7 +74,7 @@ export type CatppuccinDetailCardProps =
   PropsRuntime<'plugins.bundle.config'> & PropsLocale<'catppuccin'> & CatppuccinDetailCardInjected
 
 /**
- * Render the four preference rows on the plugin's own detail page.
+ * Render the preference rows on the plugin's own detail page.
  *
  * The rows carry their own title, help affordance and spacing (a bottom
  * border each), so the card is a plain column — the page owns the section
@@ -90,7 +87,6 @@ export function CatppuccinDetailCard(props: CatppuccinDetailCardProps): React.JS
     <div className={rowCss.stack} data-catppuccin-detail-card>
       <CatppuccinRow {...props.flavor} t={props.t} />
       <GlassRow {...props.glass} t={props.t} />
-      <UpdateRow {...props.update} t={props.t} />
       <LinksRow t={props.t} />
     </div>
   )

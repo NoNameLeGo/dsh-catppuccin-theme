@@ -67,8 +67,6 @@ function sectionMutants(base: CatppuccinSettingsSection): Record<string, Catppuc
     'glass.headerWidth': { ...base, glass: { ...base.glass, headerWidth: 'custom' } },
     'glass.headerWidthPx': { ...base, glass: { ...base.glass, headerWidthPx: 1180 } },
     'glass.glow': { ...base, glass: { ...base.glass, glow: true } },
-    autoCheck: { ...base, autoCheck: false },
-    updateChannel: { ...base, updateChannel: 'beta' },
     overrides: { ...base, overrides: { '--dsw-static-blue-500': '#cba6f7' } },
     shikiStyle: { ...base, shikiStyle: 'italic-comments' },
   }
@@ -85,7 +83,7 @@ function sectionFieldPaths(base: CatppuccinSettingsSection): string[] {
 }
 
 describe('durable state defaults', () => {
-  it('defaults to no Catppuccin flavour, no glass, auto-check on, stable channel', () => {
+  it('defaults to no Catppuccin flavour and no glass', () => {
     expect(defaultState()).toEqual({
       version: STATE_VERSION,
       flavor: 'off',
@@ -107,8 +105,6 @@ describe('durable state defaults', () => {
         headerWidthPx: 920,
         glow: false,
       },
-      autoCheck: true,
-      updateChannel: 'latest',
       overrides: {},
       shikiStyle: 'default',
     })
@@ -210,14 +206,7 @@ describe('sanitizeState', () => {
     expect(sanitizeState({ glass: { mode: 'weird' } }).glass.mode).toBe('mica')
   })
 
-  it('defaults the preference fields and accepts only their enum values', () => {
-    expect(sanitizeState({}).autoCheck).toBe(true)
-    expect(sanitizeState({ autoCheck: true }).autoCheck).toBe(true)
-    expect(sanitizeState({ autoCheck: false }).autoCheck).toBe(false)
-    expect(sanitizeState({ autoCheck: 'false' }).autoCheck).toBe(true) // non-boolean → default
-    expect(sanitizeState({}).updateChannel).toBe('latest')
-    expect(sanitizeState({ updateChannel: 'beta' }).updateChannel).toBe('beta')
-    expect(sanitizeState({ updateChannel: 'canary' }).updateChannel).toBe('latest')
+  it('defaults shikiStyle and accepts only its enum values', () => {
     expect(sanitizeState({}).shikiStyle).toBe('default')
     expect(sanitizeState({ shikiStyle: 'italic-comments' }).shikiStyle).toBe('italic-comments')
     expect(sanitizeState({ shikiStyle: 'rainbow' }).shikiStyle).toBe('default')
@@ -234,8 +223,6 @@ describe('sanitizeState', () => {
     const once = sanitizeState({
       flavor: 'catppuccin-latte',
       glass: { enabled: true, blur: 9 },
-      autoCheck: false,
-      updateChannel: 'beta',
       overrides: { '--dsw-static-blue-500': '#89b4fa' },
       shikiStyle: 'italic-comments',
     })
@@ -257,8 +244,6 @@ describe('migrate (item Y)', () => {
     expect(migrated.glass.enabled).toBe(true)
     expect(migrated.glass.blur).toBe(30)
     expect(migrated.glass.frost).toBe(DEFAULT_GLASS.frost) // unknown key defaulted
-    expect(migrated.autoCheck).toBe(true)
-    expect(migrated.updateChannel).toBe('latest')
     expect(migrated.overrides).toEqual({})
     expect(migrated.shikiStyle).toBe('default')
   })
@@ -268,9 +253,16 @@ describe('migrate (item Y)', () => {
   })
 
   it('a document from a NEWER plugin keeps every understood field (no nuke on downgrade)', () => {
-    const migrated = migrate({ version: 99, flavor: 'catppuccin-latte', autoCheck: false })
+    const migrated = migrate({ version: 99, flavor: 'catppuccin-latte', shikiStyle: 'italic-comments' })
     expect(migrated.flavor).toBe('catppuccin-latte')
-    expect(migrated.autoCheck).toBe(false)
+    expect(migrated.shikiStyle).toBe('italic-comments')
+  })
+
+  it('ignores the removed update-check preferences in an old document', () => {
+    const migrated = migrate({ version: 1, autoCheck: false, updateChannel: 'beta' })
+    expect(migrated).toEqual(defaultState())
+    expect(migrated).not.toHaveProperty('autoCheck')
+    expect(migrated).not.toHaveProperty('updateChannel')
   })
 })
 
@@ -290,8 +282,6 @@ describe('settings-document section helpers (0.5.0)', () => {
       followSystem: false,
       followDark: 'catppuccin-mocha',
       glass: { ...DEFAULT_GLASS },
-      autoCheck: true,
-      updateChannel: 'latest',
       overrides: {},
       shikiStyle: 'default',
     })
@@ -302,7 +292,6 @@ describe('settings-document section helpers (0.5.0)', () => {
     const state = sanitizeState({
       flavor: 'catppuccin-frappe',
       glass: { enabled: true, blur: 9 },
-      updateChannel: 'beta',
       overrides: { '--dsw-static-blue-500': '#89b4fa' },
     })
     const section = settingsSectionFromState(state)
@@ -311,8 +300,6 @@ describe('settings-document section helpers (0.5.0)', () => {
       followSystem: false,
       followDark: 'catppuccin-mocha',
       glass: state.glass,
-      autoCheck: true,
-      updateChannel: 'beta',
       overrides: { '--dsw-static-blue-500': '#89b4fa' },
       shikiStyle: 'default',
     })
@@ -326,14 +313,12 @@ describe('settings-document section helpers (0.5.0)', () => {
     const section = settingsSectionFromState(sanitizeState({
       flavor: 'catppuccin-macchiato',
       glass: { blur: 3 },
-      autoCheck: false,
       shikiStyle: 'italic-comments',
     }))
     const state = stateFromSettingsSection(section)
     expect(state.version).toBe(STATE_VERSION)
     expect(state.flavor).toBe('catppuccin-macchiato')
     expect(state.glass.blur).toBe(3)
-    expect(state.autoCheck).toBe(false)
     expect(state.shikiStyle).toBe('italic-comments')
     // Hand-edited garbage is clamped back to sane values.
     expect(stateFromSettingsSection({ flavor: 'garbage', glass: { blur: 9999 } } as never).flavor).toBe('off')
@@ -393,8 +378,6 @@ describe('replayLocalChanges (issue #30)', () => {
     followSystem: true,
     followDark: 'catppuccin-macchiato',
     glass: { enabled: true, mode: 'compat', headerShape: 'flush', blur: 12, frost: 33, brightness: 77, gap: 18, glowStrength: 150, glowSize: 180, cardOverlay: 120, headerWidth: 'custom', headerWidthPx: 1180, glow: true },
-    autoCheck: false,
-    updateChannel: 'beta',
     overrides: { '--dsw-static-blue-500': '#89b4fa' },
     shikiStyle: 'italic-comments',
   }
@@ -414,7 +397,6 @@ describe('replayLocalChanges (issue #30)', () => {
     expect(replayed.state.flavor).toBe('catppuccin-mocha')
     expect(replayed.state.glass).toEqual(documentSection.glass)
     expect(replayed.state.overrides).toEqual(documentSection.overrides)
-    expect(replayed.state.autoCheck).toBe(documentSection.autoCheck)
   })
 
   it('replays only the glass knobs and keeps the document flavour', () => {
@@ -474,8 +456,6 @@ describe('replayLocalChanges (issue #30)', () => {
       'glass.headerWidth': (s) => ({ ...s, glass: { ...s.glass, headerWidth: 'custom' } }),
       'glass.headerWidthPx': (s) => ({ ...s, glass: { ...s.glass, headerWidthPx: 1180 } }),
       'glass.glow': (s) => ({ ...s, glass: { ...s.glass, glow: true } }),
-      autoCheck: (s) => ({ ...s, autoCheck: false }),
-      updateChannel: (s) => ({ ...s, updateChannel: 'beta' }),
       overrides: (s) => ({ ...s, overrides: { '--dsw-static-blue-500': '#cba6f7' } }),
       shikiStyle: (s) => ({ ...s, shikiStyle: 'italic-comments' }),
     }

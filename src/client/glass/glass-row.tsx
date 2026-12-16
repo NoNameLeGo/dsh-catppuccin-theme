@@ -285,6 +285,13 @@ export function GlassRow({ t, getState, subscribe, setEnabled, setMode, setHeade
                   />
                 </div>
                 <div className={css.rowHint}>{t('glass.headerHint')}</div>
+                {/* 2026-12-16: only the detached header is a rimmed glass card.
+                    Flush keeps upstream's band with no rim, so the hierarchy
+                    note would be false there. This explains the intentional
+                    rim/fill tiers, not a new control. */}
+                {headerShape === 'float' && (
+                  <div className={css.rowHint} data-dsh-glass-rim-hint="">{t('glass.rimHint')}</div>
+                )}
               </>
             )}
             <div className={css.row}>

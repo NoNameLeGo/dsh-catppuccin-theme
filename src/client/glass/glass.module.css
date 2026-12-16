@@ -1428,19 +1428,27 @@ html[data-dsh-glass-float] [data-turn-trigger]:hover {
      (210,212,220) against the (238,240,244) ground (invisible at 1x), while
      the right edge measured (155,186,245), and the corner arcs blend the two
      neighbours, so the blue hooked around both right corners.
-     ⚠️ 2026-10-16 (issue #26 follow-up): this card rides the SOFT step
-     (`--dsh-glass-rim-soft`) instead of the base 18% rim. The reporter's
-     complaint about the top-left corner was the arc reading as a pasted frame;
-     the decision was to soften the outline rather than un-float the card (the
-     alternatives — no rim, flush under the titlebar, no floating at all — were
-     rendered and compared first; the sheet is `.debug/ui-adapt/out/combo-CB-*`).
-     Measured on the live page (mocha, mica): the rendered rim pixel went
-     rgb(73,78,98) → rgb(51,52,67) once the glows were gone and the rim came off
-     the base step. Every OTHER rim consumer keeps `--dsh-glass-rim`. */
-  border: 1px solid var(--dsh-glass-rim-soft);
+     The border itself lives in the dedicated rule below with raised specificity:
+     upstream's Windows-titlebar branch says `.sidebarCol { border-right: none }`
+     and would otherwise erase only the right edge. */
   border-radius: 20px;
   box-shadow: var(--dsh-glass-drop);
   overflow: hidden;
+}
+
+/* 2026-12-16（维护者反馈）：侧栏亮边要和顶部标题栏一致。这里从 issue #26
+   追办 ② 的 `rim-soft` 恢复到与顶栏相同的 `--dsh-glass-rim`；#26 当年为消除
+   左上角「像贴上去的框」改软，现按维护者新的取舍统一外框，内部控件仍留在
+   soft 档，不会反过来压过容器。
+
+   不能只把上一块里的 `border` 换色：官方 Windows 标题栏分支有
+   `[data-windows-titlebar] .sidebarCol { border-right: none }`，它的特异性
+   高于/等于普通的 `[data-dsh-glass-float] [class*='sidebarCol']`，会只吃掉
+   右边一条。实测 Mocha/mica 展开态左缘是亮的 rgb(51,52,68)，右缘却直接落进
+   深色 drop 阴影。重复一次 `[class*='sidebarCol']` 把本规则抬到 (0,3,0)，
+   让四边都画同一条顶栏基档亮边；这是 specificity guard，不是新座位。 */
+[data-dsh-glass-float] [class*='sidebarCol'][class*='sidebarCol'] {
+  border: 1px solid var(--dsh-glass-rim);
 }
 
 /* The glass sheet: translucent fill + top edge light drawn on a child layer

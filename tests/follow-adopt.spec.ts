@@ -27,13 +27,11 @@ import {
   FOLLOW_SYSTEM_KEY,
   FLAVOR_STORAGE_KEY,
   apply,
-  readAutoCheck,
   readFlavor,
   readFollowDark,
   readFollowSystem,
   readOverrides,
   readShikiStyle,
-  readUpdateChannel,
   writeLocalSection,
 } from '../src/client/index.ts'
 import { defaultSettingsSection, type CatppuccinSettingsSection, type GlassState } from '../src/state.ts'
@@ -58,8 +56,6 @@ const NON_DEFAULT_SECTION: CatppuccinSettingsSection = {
     headerWidthPx: 1180,
     glow: true,
   },
-  autoCheck: false,
-  updateChannel: 'beta',
   overrides: { '--dsw-static-blue-500': '#cba6f7' },
   shikiStyle: 'italic-comments',
 }
@@ -200,8 +196,6 @@ describe('writeLocalSection — every field of the section is cached (issue #38)
     // the next publish re-pushes it.
     expect(readFollowSystem()).toBe(true)
     expect(readFollowDark()).toBe('catppuccin-macchiato')
-    expect(readAutoCheck()).toBe(false)
-    expect(readUpdateChannel()).toBe('beta')
     expect(readOverrides()).toEqual({ '--dsw-static-blue-500': '#cba6f7' })
     expect(readShikiStyle()).toBe('italic-comments')
     // The glass knobs are the layer's job; it must receive the section verbatim.

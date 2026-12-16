@@ -24,6 +24,10 @@ awesome-dsh-plugin/
 # design — never push it; the portable rules live in AGENTS.md / docs/ instead.
 .workbuddy-ai/
 .dsh-vision-toolkit/
+# DSH agent worktrees (`.agents/worktrees/<id>`): full checkouts owned by the
+# runtime, not project files. Keeping them ignored also prevents `git add -A`
+# from sweeping a registered worktree into a release commit.
+.agents/
 # Local plugin runtime state — the meow-memory plugin writes its sqlite db into
 # whatever cwd it is launched from, which is this repo when running the shell here.
 .dsh-meow/

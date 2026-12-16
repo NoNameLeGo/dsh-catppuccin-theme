@@ -45,7 +45,7 @@ export const BOOT_PALETTE_ATTR = 'data-dsh-catppuccin-boot'
 
 /** One index-injection row, structurally typed (the host package is not a
  *  dependency of this plugin, so the shape is declared here — same reasoning as
- *  `WebServerLike` in `src/update-check/host.ts`). */
+ *  the removed update-check host module's structural `WebServerLike`). */
 export type BootPaletteRow =
   | { kind: 'style'; text: string }
   | { kind: 'script'; placement: 'head' | 'body'; text: string }

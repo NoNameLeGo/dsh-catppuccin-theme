@@ -220,10 +220,11 @@ describe('persistStateToScope', () => {
     expect(byPath['flavor']).toBe('catppuccin-latte')
     expect(byPath['glass.blur']).toBe(77)
     expect(byPath['glass.enabled']).toBe(false)
-    expect(byPath['autoCheck']).toBe(true)
-    expect(byPath['updateChannel']).toBe('latest')
     expect(byPath['overrides']).toEqual({})
     expect(byPath['shikiStyle']).toBe('default')
+    // The removed update-check preferences must not be written back.
+    expect(byPath['autoCheck']).toBeUndefined()
+    expect(byPath['updateChannel']).toBeUndefined()
   })
 
   it('covers EVERY field of the durable section — a dropped op resets that knob', async () => {

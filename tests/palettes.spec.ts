@@ -312,7 +312,7 @@ describe('dark blue tint readability (issue #11)', () => {
   // fills at the bright end (button-info-fill, the switch track) and *tinted
   // surfaces* at the dark end. state-business-tertiary paints the dark end
   // under a blue label — the selected segment of a segmented pick
-  // (CatppuccinRow / GlassRow / UpdateRow) and the host's trajectory "user"
+  // (CatppuccinRow / GlassRow) and the host's trajectory "user"
   // badge — so the pair has to clear AA on its own.
   const TINT = '--dsw-alias-state-business-tertiary'
   const LABEL = '--dsw-alias-state-business-primary'

@@ -339,8 +339,6 @@ function stateToMutateOps(state: CatppuccinState): SettingsPathOpView[] {
     // document was adopted but never cached, so both ends kept re-pushing
     // their own `followDark` at ~0.8 writes/second.
     { op: 'set', path: ['glass', 'glow'], value: section.glass.glow },
-    { op: 'set', path: ['autoCheck'], value: section.autoCheck },
-    { op: 'set', path: ['updateChannel'], value: section.updateChannel },
     { op: 'set', path: ['overrides'], value: section.overrides },
     { op: 'set', path: ['shikiStyle'], value: section.shikiStyle },
   ]

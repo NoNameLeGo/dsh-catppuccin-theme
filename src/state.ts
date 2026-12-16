@@ -26,7 +26,7 @@
  * settings document once (`src/index.ts`). Browser localStorage remains the
  * in-browser cache and cross-tab sync bus, and the Client's fallback when the
  * settings transport is unavailable. This module is dependency-free so both
- * bundles inline it (like `update-check.ts`).
+ * bundles inline it.
  *
  * The seam itself is version-dependent (issue #15): DSH <= 0.1.6-alpha.2
  * serves a Client `ctx.settingsScope` bound to a namespace the plugin
@@ -36,10 +36,6 @@
  * one contract (see `src/client/state-sync.ts`).
  */
 export const STATE_VERSION = 1
-
-/** Release channels the update check knows about (a persisted preference;
- *  `selectNewest` in `update-check.ts` consumes it). */
-export type UpdateChannel = 'latest' | 'beta'
 
 /** Shiki syntax-highlighting style variants (see `src/client/shiki-tokens.ts`). */
 export type ShikiStyle = 'default' | 'italic-comments'
@@ -291,10 +287,6 @@ export interface CatppuccinState {
   followDark: FollowDarkFlavor
   /** Glass-layer settings (enable flag + knobs). */
   glass: GlassState
-  /** Automatically re-check for updates (boot + periodic, while on). */
-  autoCheck: boolean
-  /** Release channel the update check chases. */
-  updateChannel: UpdateChannel
   /** Per-token `--dsw-*` overrides merged LAST into the active theme. */
   overrides: Record<string, string>
   /** Shiki syntax-highlighting style variant. */
@@ -313,10 +305,6 @@ export interface CatppuccinSettingsSection {
   followDark: FollowDarkFlavor
   /** Glass-layer settings (enable flag + knobs). */
   glass: GlassState
-  /** Automatically re-check for updates (boot + periodic, while on). */
-  autoCheck: boolean
-  /** Release channel the update check chases. */
-  updateChannel: UpdateChannel
   /** Per-token `--dsw-*` overrides merged LAST into the active theme. */
   overrides: Record<string, string>
   /** Shiki syntax-highlighting style variant. */
@@ -430,10 +418,6 @@ export const DEFAULT_GLASS: GlassState = {
   glow: false,
 }
 
-/** Shipped update-check preference: automatic checks on. */
-export const DEFAULT_AUTO_CHECK = true
-/** Shipped update-check channel: chase the stable `latest` tag. */
-export const DEFAULT_UPDATE_CHANNEL: UpdateChannel = 'latest'
 /** Shipped syntax-highlighting style. */
 export const DEFAULT_SHIKI_STYLE: ShikiStyle = 'default'
 
@@ -445,8 +429,6 @@ export function defaultState(): CatppuccinState {
     followSystem: DEFAULT_FOLLOW_SYSTEM,
     followDark: DEFAULT_FOLLOW_DARK,
     glass: { ...DEFAULT_GLASS },
-    autoCheck: DEFAULT_AUTO_CHECK,
-    updateChannel: DEFAULT_UPDATE_CHANNEL,
     overrides: {},
     shikiStyle: DEFAULT_SHIKI_STYLE,
   }
@@ -558,9 +540,10 @@ export function sanitizeState(input: unknown): CatppuccinState {
   state.glass.glow = glass.glow === true
 
   // Preference fields: absent values keep their shipped defaults, so a v1
-  // document (predating them) rolls forward without a migration step.
-  state.autoCheck = raw.autoCheck !== false
-  state.updateChannel = raw.updateChannel === 'beta' ? 'beta' : 'latest'
+  // document (predating them) rolls forward without a migration step. Any
+  // legacy `autoCheck` / `updateChannel` keys left in an old document are
+  // ignored: the plugin's own update check was removed once DSH shipped its
+  // built-in plugin version checks (0.2.2-alpha.2).
   state.overrides = sanitizeOverrides(raw.overrides)
   state.shikiStyle = raw.shikiStyle === 'italic-comments' ? 'italic-comments' : 'default'
 
@@ -609,8 +592,6 @@ export function isDefaultState(state: CatppuccinState): boolean {
     && state.glass.headerWidth === expected.glass.headerWidth
     && state.glass.headerWidthPx === expected.glass.headerWidthPx
     && state.glass.glow === expected.glass.glow
-    && state.autoCheck === expected.autoCheck
-    && state.updateChannel === expected.updateChannel
     && Object.keys(state.overrides).length === 0
     && state.shikiStyle === expected.shikiStyle
 }
@@ -623,8 +604,6 @@ export function defaultSettingsSection(): CatppuccinSettingsSection {
     followSystem: DEFAULT_FOLLOW_SYSTEM,
     followDark: DEFAULT_FOLLOW_DARK,
     glass: { ...DEFAULT_GLASS },
-    autoCheck: DEFAULT_AUTO_CHECK,
-    updateChannel: DEFAULT_UPDATE_CHANNEL,
     overrides: {},
     shikiStyle: DEFAULT_SHIKI_STYLE,
   }
@@ -637,8 +616,6 @@ export function settingsSectionFromState(state: CatppuccinState): CatppuccinSett
     followSystem: state.followSystem,
     followDark: state.followDark,
     glass: { ...state.glass },
-    autoCheck: state.autoCheck,
-    updateChannel: state.updateChannel,
     overrides: { ...state.overrides },
     shikiStyle: state.shikiStyle,
   }
@@ -677,8 +654,6 @@ export function settingsSectionsEqual(a: CatppuccinSettingsSection, b: Catppucci
     && a.glass.headerWidth === b.glass.headerWidth
     && a.glass.headerWidthPx === b.glass.headerWidthPx
     && a.glass.glow === b.glass.glow
-    && a.autoCheck === b.autoCheck
-    && a.updateChannel === b.updateChannel
     && a.shikiStyle === b.shikiStyle
     && sameOverrides(a.overrides, b.overrides)
 }
@@ -729,7 +704,7 @@ export function replayLocalChanges(
   // never mutated in place.
   const merged = settingsSectionFromState(document)
   let changed = false
-  const carry = <K extends 'flavor' | 'followSystem' | 'followDark' | 'autoCheck' | 'updateChannel' | 'shikiStyle'>(key: K): void => {
+  const carry = <K extends 'flavor' | 'followSystem' | 'followDark' | 'shikiStyle'>(key: K): void => {
     if (local[key] !== baseline[key]) {
       merged[key] = local[key]
       changed = true
@@ -759,8 +734,6 @@ export function replayLocalChanges(
   carryGlass('headerWidth')
   carryGlass('headerWidthPx')
   carryGlass('glow')
-  carry('autoCheck')
-  carry('updateChannel')
   carry('shikiStyle')
   // The override map is carried as a WHOLE map: a per-key replay cannot express
   // a removal (the local map simply lacks the key), and the boot window is far

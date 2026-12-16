@@ -55,19 +55,13 @@ describe('locale dictionaries (item CC)', () => {
     }
   })
 
-  it('the new copy keys exist everywhere (help / subtitles / prefs / conflict)', () => {    const key = (k: keyof typeof zh): boolean => k in zh
+  it('the shared copy keys exist everywhere (help / subtitles)', () => {
+    const key = (k: keyof typeof zh): boolean => k in zh
     expect(key('row.help')).toBe(true)
     expect(key('glass.help')).toBe(true)
-    expect(key('update.help')).toBe(true)
     expect(key('flavor.mocha.subtitle')).toBe(true)
-    expect(key('update.autoCheck')).toBe(true)
-    expect(key('update.channelBeta')).toBe(true)
-    expect(key('update.conflict')).toBe(true)
-    expect(key('update.err.networkLocal')).toBe(true)
-    expect(key('update.err.networkUpstream')).toBe(true)
-    for (const [id, dict] of Object.entries(LANGUAGES)) {
+    for (const dict of Object.values(LANGUAGES)) {
       expect(dict['flavor.mocha.subtitle']).not.toBe('')
-      expect(dict['update.err.networkLocal']).not.toBe(undefined)
     }
   })
 

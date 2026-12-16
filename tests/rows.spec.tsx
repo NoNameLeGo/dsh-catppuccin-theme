@@ -15,14 +15,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { CatppuccinRow, type CatppuccinRowProps } from '../src/client/CatppuccinRow.tsx'
 import { CatppuccinDetailCard, type CatppuccinDetailCardProps } from '../src/client/detail-card.tsx'
 import { GlassRow, type GlassRowProps } from '../src/client/glass/glass-row.tsx'
 import { CatppuccinSettingsPage, type CatppuccinSettingsPageProps } from '../src/client/settings-section.tsx'
 import { ISSUES_URL, LinksRow, REPO_URL, type LinksRowProps } from '../src/client/LinksRow.tsx'
-import { UPDATE_RETRY_AFTER_MS, UpdateRow, type UpdateRowProps } from '../src/client/UpdateRow.tsx'
-import type { UpdateChannel } from '../src/update-check.ts'
 import { zh, type CatppuccinKey } from '../src/client/locales.ts'
 import { GLOW_SIZE_MAX, GLOW_SIZE_MIN, GLOW_STRENGTH_MAX, type FollowDarkFlavor, type ShikiStyle } from '../src/state.ts'
 
@@ -204,149 +202,6 @@ describe('CatppuccinRow code sample (2026-10-19)', () => {
   })
 })
 
-describe('UpdateRow timestamp formatting', () => {
-  /** Fake face whose subscribed locale listener actually re-renders the row. */
-  function makeUpdateRow(initialLocale: string) {
-    let locale = initialLocale
-    const localeListeners = new Set<() => void>()
-    const payload = {
-      ok: true,
-      current: '0.5.4',
-      latest: '0.5.5',
-      checkedAt: Date.UTC(2026, 8, 21, 12, 0, 0),
-      channel: 'latest',
-    }
-    const props = {
-      t,
-      check: async () => payload,
-      autoCheck: () => false,
-      setAutoCheck: vi.fn(),
-      channel: () => 'latest',
-      setChannel: vi.fn(),
-      subscribePrefs: () => () => {},
-      lastAutoResult: () => null,
-      subscribeConflict: () => () => {},
-      conflictCount: () => 0,
-      activeLocale: () => locale,
-      subscribeLocale: (listener: () => void) => {
-        localeListeners.add(listener)
-        return () => { localeListeners.delete(listener) }
-      },
-    } as unknown as UpdateRowProps
-    return {
-      props,
-      switchLocale: (next: string): void => {
-        locale = next
-        act(() => { for (const listener of localeListeners) listener() })
-      },
-    }
-  }
-
-  it('formats the check time with the active DSH locale, never the browser default (2026-09-21)', async () => {
-    // `toLocaleString()` with no argument uses the JS runtime locale (= browser),
-    // which is exactly the drift this guards: the interface language is DSH's own.
-    const spy = vi.spyOn(Date.prototype, 'toLocaleString')
-    try {
-      const { props, switchLocale } = makeUpdateRow('ja')
-      render(<UpdateRow {...props} />)
-      fireEvent.click(screen.getByRole('button', { name: t('update.check') }))
-      await waitFor(() => { expect(spy.mock.calls.some((call) => call[0] === 'ja')).toBe(true) })
-      expect(spy.mock.calls.filter((call) => call.length === 0), 'called without a locale').toEqual([])
-
-      // A language switch must re-format the timestamp, not wait for a reload.
-      spy.mockClear()
-      switchLocale('en')
-      await waitFor(() => { expect(spy.mock.calls.some((call) => call[0] === 'en')).toBe(true) })
-    } finally {
-      spy.mockRestore()
-    }
-  })
-})
-
-/**
- * Copy selection by host kind (2026-10-03). The official Electron shell has no
- * CLI path a user can reach — its env carries no community marker and it
- * registers no `desktopProfiles` service, so the Host classifies it as
- * `official-desktop` and sends `updateSpec` (`pkg@tag`) INSTEAD of
- * `updateCommand`. The row must then show the Plugins-page route (delete →
- * re-add) rather than a command nobody there can run.
- */
-describe('UpdateRow copy by host kind', () => {
-  function propsFor(payload: Record<string, unknown>) {
-    return {
-      t,
-      check: async () => payload,
-      autoCheck: () => false,
-      setAutoCheck: vi.fn(),
-      channel: () => 'latest',
-      setChannel: vi.fn(),
-      subscribePrefs: () => () => {},
-      lastAutoResult: () => null,
-      subscribeConflict: () => () => {},
-      conflictCount: () => 0,
-      activeLocale: () => 'zh',
-      subscribeLocale: () => () => {},
-    } as unknown as UpdateRowProps
-  }
-
-  const base = {
-    ok: true,
-    current: '0.5.9',
-    latest: '0.5.10-beta.0',
-    outdated: true,
-    channel: 'beta',
-    profile: 'desktop',
-    profileDetected: true,
-    installSource: 'registry',
-    code: 'ok',
-  } as const
-
-  it('offers the package spec + Plugins-page route on the official shell, never a CLI command', async () => {
-    render(<UpdateRow {...propsFor({
-      ...base,
-      shell: 'official-desktop',
-      env: 'desktop',
-      updateSpec: '@nonamelego/dsh-catppuccin@beta',
-    })} />)
-    fireEvent.click(screen.getByRole('button', { name: t('update.check') }))
-    await waitFor(() => { expect(screen.getByText('@nonamelego/dsh-catppuccin@beta')).toBeDefined() })
-    expect(screen.getByText(t('update.commandHintOfficialDesktop'))).toBeDefined()
-    // The copy button names what it actually copies.
-    expect(screen.getByRole('button', { name: t('update.copySpec') })).toBeDefined()
-    expect(screen.queryByRole('button', { name: t('update.copy') })).toBeNull()
-    // No CLI shape may leak into a shell where nobody can run it.
-    expect(screen.queryByText(/dsh plugin --profile/u)).toBeNull()
-  })
-
-  it('keeps the CLI command on the community shell (it has an in-app terminal)', async () => {
-    const command = 'dsh plugin --profile desktop add @nonamelego/dsh-catppuccin@beta'
-    render(<UpdateRow {...propsFor({
-      ...base,
-      shell: 'community-desktop',
-      env: 'desktop',
-      updateCommand: command,
-    })} />)
-    fireEvent.click(screen.getByRole('button', { name: t('update.check') }))
-    await waitFor(() => { expect(screen.getByText(command)).toBeDefined() })
-    // The hint interpolates the probed profile, so assert on the interpolated text.
-    expect(screen.getByText(t('update.commandHintDesktop').replace('{profile}', 'desktop'))).toBeDefined()
-    expect(screen.getByRole('button', { name: t('update.copy') })).toBeDefined()
-  })
-
-  it('keeps the terminal hint on plain web', async () => {
-    render(<UpdateRow {...propsFor({
-      ...base,
-      shell: 'web',
-      env: 'web',
-      profile: 'web',
-      updateCommand: 'dsh plugin --profile web add @nonamelego/dsh-catppuccin@beta',
-    })} />)
-    fireEvent.click(screen.getByRole('button', { name: t('update.check') }))
-    await waitFor(() => { expect(screen.getByText(t('update.commandHintDetected').replace('{profile}', 'web'))).toBeDefined() })
-    expect(screen.getByRole('button', { name: t('update.copy') })).toBeDefined()
-  })
-})
-
 /** GlassRow props with a fake injected face over one fixed snapshot. */
 function makeGlassRow(state: {
   enabled: boolean
@@ -412,47 +267,6 @@ function presetCells(): HTMLButtonElement[] {
   const group = screen.getByRole('group', { name: t('glass.presets') })
   return [...group.querySelectorAll('button')] as HTMLButtonElement[]
 }
-
-describe('UpdateRow auto-retry (audit F6)', () => {
-  it('re-reads the CURRENT channel when the 30s retry fires', async () => {
-    // The check used the render-closure's channel, so switching the channel
-    // after a failure made the single auto-retry query the CHANNEL IT LEFT.
-    vi.useFakeTimers()
-    try {
-      let channelNow: UpdateChannel = 'latest'
-      const calls: UpdateChannel[] = []
-      const props = {
-        t,
-        check: async (channel: UpdateChannel) => {
-          calls.push(channel)
-          return { ok: false, code: 'network.upstream', error: 'timed out' }
-        },
-        autoCheck: () => false,
-        setAutoCheck: vi.fn(),
-        channel: () => channelNow,
-        setChannel: vi.fn(),
-        subscribePrefs: () => () => {},
-        lastAutoResult: () => null,
-        subscribeConflict: () => () => {},
-        conflictCount: () => 0,
-        activeLocale: () => 'en',
-        subscribeLocale: () => () => {},
-      } as unknown as UpdateRowProps
-      render(<UpdateRow {...props} />)
-
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: t('update.check') }))
-      })
-      expect(calls).toEqual(['latest'])
-
-      channelNow = 'beta' // the user switches while the retry is still pending
-      await act(async () => { await vi.advanceTimersByTimeAsync(UPDATE_RETRY_AFTER_MS) })
-      expect(calls).toEqual(['latest', 'beta'])
-    } finally {
-      vi.useRealTimers()
-    }
-  })
-})
 
 describe('GlassRow presets (issue #27)', () => {
   // The group used to be a hand-rolled roving-tabindex segmented control whose
@@ -713,47 +527,33 @@ describe('GlassRow knob value box (issue #27)', () => {
  * affordances — including the ones the schema form could never render.
  */
 describe('CatppuccinDetailCard (Plugins-page card)', () => {
-  /** The three injected faces the apply-side factories hand the card,
+  /** The two injected preference faces the apply-side factories hand the card,
    *  minimally faked — the feedback row carries no face of its own. */
   function makeCardProps() {
     return {
       t,
       flavor: makeRow().props,
       glass: makeGlassRow({ enabled: true, mode: 'mica', blur: 5, frost: 20, brightness: 50, dark: true }),
-      update: {
-        t,
-        check: async () => null,
-        autoCheck: () => false,
-        setAutoCheck: vi.fn(),
-        channel: () => 'latest',
-        setChannel: vi.fn(),
-        subscribePrefs: () => () => {},
-        lastAutoResult: () => null,
-        subscribeConflict: () => () => {},
-        conflictCount: () => 0,
-        activeLocale: () => 'zh-CN',
-        subscribeLocale: () => () => {},
-      },
     } as unknown as CatppuccinDetailCardProps
   }
 
-  it('stacks the flavour, glass, update and feedback rows', () => {
+  it('stacks the flavour, glass and feedback rows', () => {
     const { container } = render(<CatppuccinDetailCard {...makeCardProps()} />)
     expect(container.querySelector('[data-catppuccin-detail-card]')).not.toBeNull()
     const text = container.textContent ?? ''
     expect(text).toContain(t('row.title'))
     expect(text).toContain(t('glass.title'))
-    expect(text).toContain(t('update.title'))
     expect(text).toContain(t('links.title'))
   })
 
   it('keeps the affordances a schema-generated form could not render', () => {
-    render(<CatppuccinDetailCard {...makeCardProps()} />)
+    const { container } = render(<CatppuccinDetailCard {...makeCardProps()} />)
     // One flavour button per theme plus the follow-system choice.
     expect(screen.getAllByRole('button', { name: /Mocha|跟随系统/ }).length).toBeGreaterThan(0)
-    // The glass presets and the update-check action travel with the rows.
+    // The glass presets travel with the rows; update checks belong to DSH's
+    // own plugin detail page now, not this card.
     expect(screen.getByRole('group', { name: t('glass.presets') })).toBeTruthy()
-    expect(screen.getByRole('button', { name: t('update.check') })).toBeTruthy()
+    expect(container.querySelector('[data-catppuccin-row="update"]')).toBeNull()
     // The feedback row's two GitHub links render on the detail page too.
     expect(screen.getByRole('link', { name: t('links.issue') })).toBeTruthy()
     expect(screen.getByRole('link', { name: t('links.star') })).toBeTruthy()
@@ -803,30 +603,16 @@ describe('settings page (issue #27)', () => {
       close: () => {},
       flavor: makeRow().props,
       glass: makeGlassRow({ enabled: true, mode: 'mica', blur: 5, frost: 20, brightness: 50, dark: true }),
-      update: {
-        t,
-        check: async () => null,
-        autoCheck: () => false,
-        setAutoCheck: vi.fn(),
-        channel: () => 'latest',
-        setChannel: vi.fn(),
-        subscribePrefs: () => () => {},
-        lastAutoResult: () => null,
-        subscribeConflict: () => () => {},
-        conflictCount: () => 0,
-        activeLocale: () => 'zh-CN',
-        subscribeLocale: () => () => {},
-      },
     } as unknown as CatppuccinSettingsPageProps
   }
 
-  it('renders the page heading and the four rows in order', () => {
+  it('renders the page heading and the three rows in order', () => {
     const { container } = render(<CatppuccinSettingsPage {...makePageProps()} />)
     expect(container.querySelector('[data-catppuccin-settings]')).not.toBeNull()
     expect(container.querySelector('h2')?.textContent).toBe(t('page.title'))
     const rows = [...container.querySelectorAll('[data-catppuccin-row]')]
       .map((row) => row.getAttribute('data-catppuccin-row'))
-    expect(rows).toEqual(['flavor', 'glass', 'update', 'links'])
+    expect(rows).toEqual(['flavor', 'glass', 'links'])
   })
 
   it('hands the shell close to the mode preview button', () => {
@@ -997,7 +783,7 @@ describe('glass row: session-header shape (2026-12-13)', () => {
       setCardOverlay: vi.fn(),
       resetDefaults: vi.fn(),
     } as unknown as GlassRowProps
-    render(<GlassRow {...props} />)
+    return render(<GlassRow {...props} />)
   }
 
   it('offers the pick in mica mode, with both labels', () => {
@@ -1010,6 +796,23 @@ describe('glass row: session-header shape (2026-12-13)', () => {
   it('hides the pick in compat mode (the layout is already stock)', () => {
     renderWith({ mode: 'compat' })
     expect(screen.queryByText(t('glass.headerShape'))).toBeNull()
+  })
+
+  it('explains the intentional rim hierarchy only while the floating header exists (2026-12-16)', () => {
+    // The note describes real surfaces: a flush header is upstream's rimless
+    // band, and compat keeps stock layout. Showing it in either state would
+    // promise a bright header border that is not there.
+    const floating = renderWith({ mode: 'mica', headerShape: 'float' })
+    expect(screen.getByText(t('glass.rimHint'))).toBeTruthy()
+    expect(floating.container.querySelector('[data-dsh-glass-rim-hint]')).not.toBeNull()
+    floating.unmount()
+
+    const flush = renderWith({ mode: 'mica', headerShape: 'flush' })
+    expect(screen.queryByText(t('glass.rimHint'))).toBeNull()
+    flush.unmount()
+
+    renderWith({ mode: 'compat' })
+    expect(screen.queryByText(t('glass.rimHint'))).toBeNull()
   })
 })
 
