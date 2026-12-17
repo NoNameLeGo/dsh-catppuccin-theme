@@ -919,6 +919,45 @@ html[data-dsh-glass-float] [data-turn-trigger]:hover {
     var(--dsw-static-neutral-bluish-75) var(--dsh-glass-settings-soft), transparent);
 }
 
+/* ---------- Plugin page header tabs (2026-12-17) ----------
+   The plugin page's segmented control (已安装 / 插件市场 / 发现 / 连接器) is the
+   primitives `SegmentedTabs`: the track paints `--dsw-alias-bg-module-platform`
+   and the sliding indicator paints `--dsw-alias-bg-layer-3`. Upstream
+   0.3.0-rc.3 mounts it in the page bar
+   (`[data-plugin-bar] [data-plugin-header-part='tabs']`), which is NOT inside
+   the `[data-dsh-glass-settings]` dialog subtree — so the token remap above
+   never reached it. With the ground on and the dialog's own SegmentedTabs
+   already translucent, the plugin-page copy stayed the last opaque plate in
+   the header: measured on 0.3.0-rc.3 at 1440x900, the track and the indicator
+   both painted rgb(49, 50, 68) (`#313244`), with only the indicator's 1px
+   rgba(255,255,255,.16) border telling the selection apart.
+   Re-point the SAME two surface aliases at the SAME mixes the settings dialog
+   uses (38% + 38% × frost for the track, 30% + 30% × frost for the indicator):
+   one material, two scopes. The selection then reads as a slightly lighter
+   pane over a translucent track, and both follow the frost knob.
+   No blur: the strip sits over the static ground — the #40 band above paints
+   the ground itself, so nothing moves behind these tabs (issue #13), and a
+   backdrop-filter here would only promote the bar to a compositing layer.
+   No geometry, radius or border is restated: the host owns all of them.
+   Float only, matching the #40 band — compat keeps the stock opaque page.
+   Light flavours flip the ladder exactly like the settings block above
+   (module-platform reads bluish-60, layer-3 reads bluish-00).
+   Guard: tests/glass-css.spec.ts › plugin page header tabs. */
+[data-dsh-glass-float] [data-plugin-header-part='tabs'] {
+  --dsw-alias-bg-module-platform: color-mix(in srgb,
+    var(--dsw-static-neutral-bluish-800) calc(38% + 38% * var(--dsh-glass-frost, 1)), transparent);
+  --dsw-alias-bg-layer-3: color-mix(in srgb,
+    var(--dsw-static-neutral-bluish-800) calc(30% + 30% * var(--dsh-glass-frost, 1)), transparent);
+}
+
+/* Latte: the same two roles from the light end of the ladder. */
+[data-dsh-glass-float] body:not([data-ds-dark-theme]) [data-plugin-header-part='tabs'] {
+  --dsw-alias-bg-module-platform: color-mix(in srgb,
+    var(--dsw-static-neutral-bluish-60) calc(38% + 38% * var(--dsh-glass-frost, 1)), transparent);
+  --dsw-alias-bg-layer-3: color-mix(in srgb,
+    var(--dsw-static-neutral-bluish-00) calc(30% + 30% * var(--dsh-glass-frost, 1)), transparent);
+}
+
 /* ---------- Session header (顶栏): a detached glass card, shared recipe.
    A uniform rim on all four sides: a transparent bottom edge used to cut
    the border-line at the rounded corners (the visible side borders stop at
@@ -2484,6 +2523,20 @@ html[data-dsh-glass-float] [data-turn-trigger]:hover {
   html[data-dsh-glass] [data-dsh-glass-fade] {
     backdrop-filter: none;
     background: none;
+  }
+
+  /* The plugin page tab strip's alias remap (2026-12-17) is a translucent
+     surface too: pin both aliases back to the opaque ladder steps the host
+     aliases themselves name, so the tabs follow the OS request like every
+     other material in this block. !important beats the base rules' cascade. */
+  html[data-dsh-glass-float] [data-plugin-header-part='tabs'] {
+    --dsw-alias-bg-module-platform: var(--dsw-static-neutral-bluish-800) !important;
+    --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-800) !important;
+  }
+
+  html[data-dsh-glass-float] body:not([data-ds-dark-theme]) [data-plugin-header-part='tabs'] {
+    --dsw-alias-bg-module-platform: var(--dsw-static-neutral-bluish-60) !important;
+    --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-00) !important;
   }
 }
 

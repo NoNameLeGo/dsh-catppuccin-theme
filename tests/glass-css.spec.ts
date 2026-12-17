@@ -53,8 +53,12 @@ const CSS = readFileSync(
  *  unchanged). `ground-sample` is the settings strip that IS the ground (see
  *  the "settings ground sample" block): a blur on it would be the worst case
  *  of the same waste. `task-manager-page` (issue #40 follow-up) IS the ground
- *  too — its plate shares the body declaration, so nothing moves behind it. */
-const GROUND_ONLY = /sidebarCol|bubble|trajectory|ground-sample|task-manager-page/
+ *  too — its plate shares the body declaration, so nothing moves behind it.
+ *  `plugin-header-part` (2026-12-17) is the plugin page's tab strip: it floats
+ *  over the static ground at rest and over the #40 band's opaque ground copy
+ *  while the bar is stuck — never over moving content. (Do NOT widen this to a
+ *  bare `header`: the session top bar legitimately blurs the transcript.) */
+const GROUND_ONLY = /sidebarCol|bubble|trajectory|ground-sample|task-manager-page|plugin-header-part/
 
 /** The individual selectors of a rule (a rule may carry a selector LIST — the
  *  ground rule does, since it paints both <body> and the settings strip). */
@@ -2396,6 +2400,153 @@ describe('plugin page sticky band (issue #40, 2026-11-14)', () => {
       rules.some((rule) => rule.selector.includes('[data-plugin-bar]') && /::after/.test(rule.selector)),
       '::after is the host compact hairline (0.5px border-l3) — it stays theirs',
     ).toBe(false)
+  })
+})
+
+describe('plugin page header tabs (2026-12-17)', () => {
+  // The plugin manager's segmented control (已安装 / 插件市场 / 发现 / 连接器) is
+  // the primitives `SegmentedTabs`: track fill `--dsw-alias-bg-module-platform`,
+  // sliding indicator fill `--dsw-alias-bg-layer-3`. Upstream 0.3.0-rc.3 mounts
+  // it in the page bar — `[data-plugin-bar] > header >
+  // [data-plugin-header-part='tabs'] > [role=tablist]` — which is NOT inside the
+  // `[data-dsh-glass-settings]` dialog subtree, so the settings token remap
+  // never reached it. Measured on 0.3.0-rc.3 at 1440x900: track AND indicator
+  // both computed to rgb(49, 50, 68), the sole opaque plate left in the
+  // header; only the indicator's 1px rgba(255,255,255,.16) border differed.
+  //
+  // The fix is a remap, not a painted pill: the same two aliases, the same
+  // frost ladder the settings dialog uses. That is what keeps the plugin-page
+  // strip and a SegmentedTabs inside the dialog the same material. The seat is
+  // the host's stable `data-plugin-header-part='tabs'` hook — never a hashed
+  // module class and never a bare `[role=tablist]` (the dockkit strip is also
+  // a tablist).
+  const tabs = rules.filter((rule) => rule.selector.includes("[data-plugin-header-part='tabs']"))
+  const remap = tabs.filter((rule) => !rule.decls.includes('!important'))
+  const reduced = tabs.filter((rule) => rule.decls.includes('!important'))
+  const dark = remap.find(
+    (rule) => rule.selector.includes('[data-dsh-glass-float]') && !rule.selector.includes('body:not'),
+  )
+  const light = remap.find((rule) => rule.selector.includes('body:not([data-ds-dark-theme])'))
+  const settingsDark = rules.find((rule) => rule.selector === '[data-dsh-glass] [data-dsh-glass-settings]')
+  const settingsLight = rules.find(
+    (rule) => rule.selector === '[data-dsh-glass] body:not([data-ds-dark-theme]) [data-dsh-glass-settings]',
+  )
+  const aliases = ['--dsw-alias-bg-module-platform', '--dsw-alias-bg-layer-3']
+
+  it('seats on the host tab-part hook, float-only, without the retired class substring', () => {
+    expect(dark, 'the dark plugin-tabs rule is missing').toBeDefined()
+    expect(light, 'the Latte plugin-tabs rule is missing').toBeDefined()
+    expect(remap, 'exactly the dark + light pair — no extra scope').toHaveLength(2)
+    expect(reduced, 'the reduced-transparency pair must exist too').toHaveLength(2)
+    expect(tabs, 'nothing else may target this hook').toHaveLength(4)
+    for (const rule of tabs) {
+      expect(rule.selector, 'mica only — compat keeps the stock opaque page (#40)').toContain(
+        '[data-dsh-glass-float]',
+      )
+      expect(rule.selector, 'the host already ships this hook on the four header parts').toContain(
+        "[data-plugin-header-part='tabs']",
+      )
+      expect(rule.selector, 'issue #17 / #21: never match a hashed module class').not.toContain('class*=')
+      expect(rule.selector, 'a bare tablist also hits the dockkit strip').not.toMatch(/role=/)
+      expect(rule.selector, 'the settings dialog scope never reached this page').not.toContain(
+        'data-dsh-glass-settings',
+      )
+    }
+    expect(light!.selector, 'the light override must out-specify the dark rule').toContain(
+      'body:not([data-ds-dark-theme])',
+    )
+  })
+
+  it('re-points only the two surface aliases and restates no geometry or blur', () => {
+    for (const rule of remap) {
+      // Split on `;` and read every property name — not just the custom ones —
+      // so an added box-shadow / outline / opacity cannot sneak in under the
+      // "only two aliases" claim. (The color-mix values contain no `;`.)
+      const props = rule.decls
+        .split(';')
+        .map((decl) => decl.trim())
+        .filter(Boolean)
+        .map((decl) => decl.slice(0, decl.indexOf(':')).trim())
+      expect(props.sort(), 'only the two alias declarations belong here').toEqual([...aliases].sort())
+      expect(rule.decls, 'the strip sits over the static ground — blur is an identity read (issue #13)').not.toContain(
+        'backdrop-filter',
+      )
+      for (const property of ['background', 'border-radius', 'border', 'padding', 'margin', 'position', 'height']) {
+        expect(declOf(rule.decls, property), `the host owns the strip's ${property}`).toBeUndefined()
+      }
+    }
+  })
+
+  it('mirrors the settings dialog ladder exactly (drift guard)', () => {
+    // The settings block keeps its alphas in two helper custom properties; the
+    // tabs block inlines them because it is not inside that scope. Substitute
+    // the helpers before comparing, so changing one ladder without the other
+    // goes red instead of silently leaving two different materials.
+    expect(settingsDark, 'the settings remap block disappeared').toBeDefined()
+    expect(settingsLight, 'the Latte settings remap block disappeared').toBeDefined()
+    const raised = declOf(settingsDark!.decls, '--dsh-glass-settings-raised')
+    const soft = declOf(settingsDark!.decls, '--dsh-glass-settings-soft')
+    expect(raised).toBe('calc(38% + 38% * var(--dsh-glass-frost, 1))')
+    expect(soft).toBe('calc(30% + 30% * var(--dsh-glass-frost, 1))')
+    const expected = (rule: { decls: string }, alias: string): string => {
+      const value = declOf(rule.decls, alias) ?? ''
+      return normalize(
+        value
+          .replace('var(--dsh-glass-settings-raised)', raised ?? '')
+          .replace('var(--dsh-glass-settings-soft)', soft ?? ''),
+      )
+    }
+    for (const alias of aliases) {
+      expect(expected(settingsDark!, alias), `settings dark has no ${alias}`).not.toBe('')
+      expect(expected(settingsLight!, alias), `settings light has no ${alias}`).not.toBe('')
+      expect(normalize(declOf(dark!.decls, alias) ?? ''), `dark ${alias} drifted from the settings ladder`).toBe(
+        expected(settingsDark!, alias),
+      )
+      expect(normalize(declOf(light!.decls, alias) ?? ''), `Latte ${alias} drifted from the settings ladder`).toBe(
+        expected(settingsLight!, alias),
+      )
+      expect(normalize(declOf(dark!.decls, alias) ?? ''), 'the alpha must keep riding the frost knob').toContain(
+        '--dsh-glass-frost',
+      )
+    }
+    // The ladder's SOURCE step must stay the one each alias names in
+    // palettes.ts; comparing only against the settings block would let both
+    // copies drift to the same wrong token.
+    expect(declOf(dark!.decls, aliases[0]), 'dark track must read bluish-800').toContain(
+      '--dsw-static-neutral-bluish-800',
+    )
+    expect(declOf(dark!.decls, aliases[1]), 'dark indicator must read bluish-800').toContain(
+      '--dsw-static-neutral-bluish-800',
+    )
+    expect(declOf(light!.decls, aliases[0]), 'Latte track must read bluish-60').toContain(
+      '--dsw-static-neutral-bluish-60',
+    )
+    expect(declOf(light!.decls, aliases[1]), 'Latte indicator must read bluish-00').toContain(
+      '--dsw-static-neutral-bluish-00',
+    )
+  })
+
+  it('collapses to the opaque host values under prefers-reduced-transparency', () => {
+    const reduceDark = reduced.find((rule) => !rule.selector.includes('body:not'))
+    const reduceLight = reduced.find((rule) => rule.selector.includes('body:not([data-ds-dark-theme])'))
+    expect(reduceDark, 'dark reduced-transparency override missing').toBeDefined()
+    expect(reduceLight, 'Latte reduced-transparency override missing').toBeDefined()
+    for (const rule of [reduceDark!, reduceLight!]) {
+      expect(rule.selector, 'the override must keep the float + host-hook seat').toContain(
+        '[data-dsh-glass-float]',
+      )
+      expect(rule.decls, 'still mixing toward transparent under reduce-transparency').not.toContain('transparent')
+      expect(rule.decls, 'still color-mixing under reduce-transparency').not.toContain('color-mix')
+      for (const alias of aliases) {
+        expect(declOf(rule.decls, alias), `${alias} must be pinned !important`).toMatch(/!important$/)
+      }
+    }
+    // Dark returns to the exact ladder steps the host aliases named before the
+    // glass remap; Latte uses its own two steps.
+    expect(declOf(reduceDark!.decls, aliases[0])).toBe('var(--dsw-static-neutral-bluish-800) !important')
+    expect(declOf(reduceDark!.decls, aliases[1])).toBe('var(--dsw-static-neutral-bluish-800) !important')
+    expect(declOf(reduceLight!.decls, aliases[0])).toBe('var(--dsw-static-neutral-bluish-60) !important')
+    expect(declOf(reduceLight!.decls, aliases[1])).toBe('var(--dsw-static-neutral-bluish-00) !important')
   })
 })
 
