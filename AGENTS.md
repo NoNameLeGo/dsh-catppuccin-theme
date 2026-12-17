@@ -228,7 +228,9 @@
 > `glass.headerWidth`（follow / custom）+ `glass.headerWidthPx`（480-2400，仅云母悬浮卡）。
 > **测试 516 全绿**（27 文件）。⚠️ 真机像素复验只覆盖了顶栏形态那一条，**宽度联动未做桌面壳像素验收**。
 >
-> **`beta` = `0.7.7-beta.0`**（2026-12-16；tag `v0.7.7-beta.0` → Publish run `49837089558` success、CI `49837074877` 双绿）= 移除自带检查更新，交还宿主内置版本区；侧栏四边恢复与悬浮顶栏同档的 `--dsh-glass-rim` 亮边（压过 Windows 的 `border-right:none`，控件仍 soft）；设置页补七语言 `glass.rimHint` 与 `docs/glass-material-hierarchy.md`。并入 rc.2 适配审计、活文档清理、worktree ignore；**23 文件 446 条全绿**，侧栏已在官方 Windows 壳 Mocha/mica 实测。⚠️ rc.3 仅静态核对，未做四风味像素验收。
+> **`beta` = `0.7.7-beta.1`**（2026-12-17；tag `v0.7.7-beta.1` → Publish run `49990257247` success、CI `49990213397` 双绿）= 插件页分段标签条（已安装 / 插件市场 / 发现 / 连接器）玻璃化：在宿主自带的 `[data-plugin-header-part='tabs']` 上复用设置对话框的 token 阶梯（float-only，无 blur、不改几何），Mocha 轨道 `#313244` 由实体变 53.2%、指示器 42%，Latte 走亮端，`prefers-reduced-transparency` 钉回宿主不透明原值；新增 4 条护栏与 `docs/plugin-page-header-tabs.md`。**23 文件 450 条全绿**；用安装包内 `0.3.0-rc.3` 的 `dsh web` + 真实 Chrome 1440×900@1.5 实测 Mocha / Latte / 兼容模式 / frost / 减少透明度。⚠️ 未在官方 Windows 桌面壳的 4-tab 真机上截图验收；Latte 选中填充差变小是与设置块共用阶梯的代价。
+>
+> 更早的 **`beta` = `0.7.7-beta.0`**（2026-12-16；tag `v0.7.7-beta.0` → Publish run `49837089558` success、CI `49837074877` 双绿）= 移除自带检查更新，交还宿主内置版本区；侧栏四边恢复与悬浮顶栏同档的 `--dsh-glass-rim` 亮边（压过 Windows 的 `border-right:none`，控件仍 soft）；设置页补七语言 `glass.rimHint` 与 `docs/glass-material-hierarchy.md`。并入 rc.2 适配审计、活文档清理、worktree ignore；**23 文件 446 条全绿**，侧栏已在官方 Windows 壳 Mocha/mica 实测。⚠️ rc.3 仅静态核对，未做四风味像素验收。
 >
 > 更早的 **`latest` = `0.7.5`**（2026-11-17；tag `v0.7.5` → Publish run `44024618596` success、
 > CI `44024612555` 双绿）= **issue #41 的「材质那半」**：卡内借用菜单 token 的第三方面板把
