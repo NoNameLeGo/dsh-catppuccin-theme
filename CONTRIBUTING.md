@@ -115,6 +115,8 @@ PATH 上的 `dsh` 管理）。
 - 视觉规则（圆角、光晕、纹理）改动需要截图复核；逻辑（seam、
   lifecycle、localStorage 持久化）在 `glass-layer.ts` / `glass-seams.ts`，
   纯逻辑改动可以直接测。
+- 各旋钮的范围 / 默认值 / 模式限制（以及权限、失败边界、兼容声明）汇总在
+  `docs/permissions-and-settings.md`（README 不放这些，别往 README 搬回去）。
 
 ## TUI 主题
 
