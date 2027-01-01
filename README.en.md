@@ -80,7 +80,15 @@ Launch dsh-TUI and run `/theme` to pick a Catppuccin flavour. If this plugin is 
 
 ### Updating
 
-Open this plugin's card on the **Plugins** page and use the built-in **Versions** section to check for and install updates (requires DSH `>= 0.2.2-alpha.2`), then restart.
+**In the app (desktop / Web GUI)**: open this plugin's card on the **Plugins** page and use the built-in **Versions** section to check for and install updates (requires DSH `>= 0.2.2-alpha.2`), then restart.
+
+**Web GUI from the command line**:
+
+```sh
+dsh plugin --profile web update @nonamelego/dsh-catppuccin
+```
+
+`update` only moves within the range saved in package.json: it works for installs made with `dsh plugin … add` (a `^` range). Installs from the plugin page / market are pinned to an exact version (e.g. `0.7.4`), and crossing a minor (`0.7 → 0.8`) needs `dsh plugin --profile web update --latest @nonamelego/dsh-catppuccin` (or `dsh plugin --profile web add @nonamelego/dsh-catppuccin@latest`). Restart `dsh web` afterwards; a release published less than 24 hours ago may be skipped by pnpm's `minimumReleaseAge` — see [FAQ](#faq).
 
 <details>
 <summary>More options: Install from GitHub / Manual update for older desktop builds</summary>

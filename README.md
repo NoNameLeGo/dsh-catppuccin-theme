@@ -80,7 +80,15 @@ dsh plugin --profile dsh-tui add @nonamelego/dsh-catppuccin
 
 ### 更新插件
 
-在应用的 **插件** 页面打开本插件卡片，在内置 **「版本」** 区即可检查并一键更新（需 DSH `>= 0.2.2-alpha.2`），更新后重启生效。
+**应用内（桌面版 / Web GUI）**：在 **插件** 页面打开本插件卡片，用内置的 **「版本」** 区检查并一键更新（需 DSH `>= 0.2.2-alpha.2`），更新后重启生效。
+
+**Web 版命令行**：
+
+```sh
+dsh plugin --profile web update @nonamelego/dsh-catppuccin
+```
+
+该命令只在 package.json 的版本范围内升级：用 `dsh plugin … add` 装的（`^` 范围）够用；从插件页 / 市场装的是精确版本（如 `0.7.4`），或要跨 minor（`0.7 → 0.8`）时，改用 `dsh plugin --profile web update --latest @nonamelego/dsh-catppuccin`（或 `dsh plugin --profile web add @nonamelego/dsh-catppuccin@latest`）。更新后重启 `dsh web`；刚发布未满 24 小时的版本可能被 pnpm 的 `minimumReleaseAge` 跳过，见 [常见问题](#常见问题)。
 
 <details>
 <summary>更多方式：从 GitHub 安装 / 旧版桌面端手动更新</summary>
